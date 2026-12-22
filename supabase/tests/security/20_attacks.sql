@@ -97,4 +97,39 @@ END $t$;
 SELECT pg_temp.must_pass('P10 cancel (delete) a session cascades', $$DELETE FROM public.sessions WHERE id = '5e000000-0000-0000-0000-000000000002'$$);
 ROLLBACK;
 
+-- ── Private accounts (migration 009) ──
+BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claim.sub = 'b0000000-0000-0000-0000-000000000002';
+SELECT pg_temp.must_fail('A20 client calls can_view_results', $$SELECT public.can_view_results('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001')$$);
+SELECT pg_temp.must_fail('A21 client accepts its own follow request', $$UPDATE public.follows SET status = 'accepted'$$);
+ROLLBACK;
+BEGIN; SET LOCAL ROLE service_role;
+INSERT INTO public.follows(follower_id, followee_id) VALUES ('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001');
+SELECT pg_temp.must_fail('I14 accepted without accepted_at', $$UPDATE public.follows SET status = 'accepted' WHERE followee_id = 'a0000000-0000-0000-0000-000000000001'$$);
+SELECT pg_temp.must_fail('I15 unknown follow status', $$UPDATE public.follows SET status = 'blocked' WHERE followee_id = 'a0000000-0000-0000-0000-000000000001'$$);
+DO $t$ BEGIN
+  -- new profiles start private
+  IF NOT (SELECT is_private FROM public.profiles WHERE id = 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P13 profiles do not default to private';
+  END IF;
+  IF public.can_view_results('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P14 a pending follower can see a private account';
+  END IF;
+  IF NOT public.can_view_results('a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P15 owner cannot see their own results';
+  END IF;
+  UPDATE public.follows SET status = 'accepted', accepted_at = now() WHERE followee_id = 'a0000000-0000-0000-0000-000000000001';
+  IF NOT public.can_view_results('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P16 an approved follower cannot see a private account';
+  END IF;
+  IF public.can_view_results('d0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P17 a stranger can see a private account';
+  END IF;
+  UPDATE public.profiles SET is_private = false WHERE id = 'a0000000-0000-0000-0000-000000000001';
+  IF NOT public.can_view_results('d0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P18 a public account is hidden';
+  END IF;
+  RAISE WARNING 'ok   P13–P18 private by default; only the owner and approved followers see a private account; public is open';
+END $t$;
+ROLLBACK;
+
 \echo 'security tests: all passed'

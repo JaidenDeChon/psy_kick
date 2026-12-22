@@ -15,9 +15,16 @@ function pendingUsername(user: User): string | null {
   return typeof name === 'string' && USERNAME_RE.test(name) ? name : null
 }
 
+/** The private/public choice from the sign-up form (migration 009), if any. */
+function pendingPrivacy(user: User): boolean | null {
+  if (user.is_anonymous) return null
+  const v = user.user_metadata?.pending_private
+  return typeof v === 'boolean' ? v : null
+}
+
 async function clearPending(db: ReturnType<typeof useServiceRoleClient>, user: User) {
   const { error } = await db.auth.admin.updateUserById(user.id, {
-    user_metadata: { ...user.user_metadata, pending_username: null },
+    user_metadata: { ...user.user_metadata, pending_username: null, pending_private: null },
   })
   if (error) console.error('[profile/ensure] could not clear pending_username:', error.status, error.message)
 }
@@ -26,6 +33,7 @@ export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
   const db = useServiceRoleClient()
   const pending = pendingUsername(user)
+  const privacy = pendingPrivacy(user)
 
   const { data: existing } = await db
     .from('profiles')
@@ -34,6 +42,12 @@ export default defineEventHandler(async (event) => {
     .single()
 
   if (existing) {
+    // Apply the sign-up form's private/public choice once the account is confirmed.
+    if (privacy !== null) {
+      const { error } = await db.from('profiles').update({ is_private: privacy }).eq('id', user.id)
+      if (error) internalError('profile/ensure', error)
+    }
+
     // A guest who just confirmed their email still has the placeholder handle
     // from their guest days: swap in the name they chose at sign-up.
     if (pending && isGeneratedHandle(existing.handle)) {
@@ -46,7 +60,7 @@ export default defineEventHandler(async (event) => {
       // username can be changed in settings.
       if (error.code !== '23505') internalError('profile/ensure', error)
     }
-    if (pending) await clearPending(db, user)
+    if (pending || privacy !== null) await clearPending(db, user)
     return { handle: existing.handle }
   }
 
@@ -62,9 +76,9 @@ export default defineEventHandler(async (event) => {
   for (let i = 0; i < 5; i++) candidates.push(generateHandle())
 
   for (const handle of candidates) {
-    const { error } = await db.from('profiles').insert({ id: user.id, handle })
+    const { error } = await db.from('profiles').insert({ id: user.id, handle, ...(privacy !== null ? { is_private: privacy } : {}) })
     if (!error) {
-      if (pending) await clearPending(db, user)
+      if (pending || privacy !== null) await clearPending(db, user)
       return { handle }
     }
 

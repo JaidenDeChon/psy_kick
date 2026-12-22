@@ -89,6 +89,19 @@
                 :disabled="loading"
               >
             </div>
+            <div class="field">
+              <label class="check" for="auth-private">
+                <input
+                  id="auth-private"
+                  v-model="isPrivate"
+                  type="checkbox"
+                  aria-describedby="auth-private-hint"
+                  :disabled="loading"
+                >
+                <span class="psy-field-label">private account</span>
+              </label>
+              <p id="auth-private-hint" class="hint">only followers you approve see your hits and misses · change it any time in settings</p>
+            </div>
           </template>
 
           <div v-if="mode !== 'reset'" class="field">
@@ -162,6 +175,7 @@ const identity = ref('')
 const username = ref('')
 const email = ref('')
 const password = ref('')
+const isPrivate = ref(true) // new accounts start private (migration 009)
 const loading = ref(false)
 const error = ref('')
 const sent = ref(false)
@@ -213,7 +227,7 @@ async function submit() {
       open.value = false
     }
     else if (mode.value === 'sign_up') {
-      await signUpUsername(username.value, email.value, password.value)
+      await signUpUsername(username.value, email.value, password.value, isPrivate.value)
       sentKind.value = 'confirmation_sent'
       sentMsg.value = `Confirmation link sent to ${email.value}. Open it to finish creating your account.`
       sent.value = true
@@ -358,6 +372,10 @@ watch(open, (isOpen) => {
 .input::placeholder { color: var(--psy-text-faint); }
 .input:focus { border-color: var(--psy-signal); box-shadow: 0 0 0 1px var(--psy-signal); }
 .input:disabled { opacity: 0.6; }
+
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--psy-signal); }
+.check .psy-field-label { margin: 0; }
 
 .hint {
   margin-top: 6px;

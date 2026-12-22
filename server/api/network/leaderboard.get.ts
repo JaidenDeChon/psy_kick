@@ -12,6 +12,7 @@ interface Row {
   handle: string
   n_eligible: number
   n_crowd_hits: number
+  is_private?: boolean
 }
 
 function withStats(r: Row) {
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await db
     .from('leaderboard_stats')
-    .select('user_id, handle, n_eligible, n_crowd_hits')
+    .select('user_id, handle, n_eligible, n_crowd_hits, is_private')
   if (error) internalError('network/leaderboard', error)
 
   const all = (data ?? []).map(withStats)
@@ -48,8 +49,11 @@ export default defineEventHandler(async (event) => {
   all.sort((a, b) =>
     b.wilson_lower - a.wilson_lower || b.hit_rate - a.hit_rate || b.n - a.n)
 
+  // Private accounts stay off the public board (migration 009); their owner still
+  // sees their own row below.
+  const privateIds = new Set((data ?? []).filter(r => r.is_private).map(r => r.user_id))
   const standings = all
-    .filter(r => r.qualified)
+    .filter(r => r.qualified && !privateIds.has(r.user_id))
     .map((r, i) => ({ ...r, rank: i + 1 }))
 
   // The requester's own row — synthesised at n=0 if they have no crowd-scored

@@ -4,7 +4,8 @@ import { internalError, validate } from '../../utils/http'
 import { escapeLike, parseUsername, parseUuid } from '../../utils/validation'
 
 /**
- * Follow / unfollow another operator. Both parties must be cloud + verified
+ * Follow / unfollow another operator. Following a private account sends a
+ * request the owner approves (network/requests). Both parties must be cloud + verified
  * (§1A). Self-follow is rejected. Idempotent. Identified by username (the public
  * identity) or by user_id.
  */
@@ -35,18 +36,37 @@ export default defineEventHandler(async (event) => {
   if (followeeId === user.id) throw createError({ statusCode: 400, message: 'You cannot follow yourself' })
 
   if (!follow) {
+    // Unfollow, or withdraw a pending request.
     await db.from('follows').delete().eq('follower_id', user.id).eq('followee_id', followeeId)
-    return { following: false }
+    return { following: false, requested: false }
   }
 
   // Both parties must be cloud + verified.
   const { data: ok } = await db.rpc('is_cloud_verified', { uid: followeeId })
   if (!ok) throw createError({ statusCode: 400, message: 'That user is not a public operator yet' })
 
+  // Private accounts approve each follower (migration 009): a new follow is a
+  // request until they accept it. Public accounts accept at once. An existing edge
+  // is never downgraded, so re-following can't turn an accepted follow back into
+  // a request, or skip one.
+  const { data: target } = await db.from('profiles').select('is_private').eq('id', followeeId).maybeSingle()
+  if (!target) throw createError({ statusCode: 404, message: 'User not found' })
+  const status = target.is_private ? 'pending' : 'accepted'
+
   const { error } = await db
     .from('follows')
-    .upsert({ follower_id: user.id, followee_id: followeeId }, { onConflict: 'follower_id,followee_id' })
+    .upsert(
+      { follower_id: user.id, followee_id: followeeId, status, accepted_at: status === 'accepted' ? new Date().toISOString() : null },
+      { onConflict: 'follower_id,followee_id', ignoreDuplicates: true },
+    )
   if (error) internalError('network/follow', error)
 
-  return { following: true }
+  const { data: edge } = await db
+    .from('follows')
+    .select('status')
+    .eq('follower_id', user.id)
+    .eq('followee_id', followeeId)
+    .maybeSingle()
+
+  return { following: edge?.status === 'accepted', requested: edge?.status === 'pending' }
 })

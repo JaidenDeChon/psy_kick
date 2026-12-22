@@ -52,6 +52,35 @@
         </div>
       </form>
 
+      <!-- ── privacy ───────────────────────────────────────────────────────── -->
+      <form class="card" @submit.prevent="savePrivacy">
+        <div class="card-head">
+          <h2 class="card-title">privacy</h2>
+          <p class="card-desc">
+            Private: only followers you approve see your hits, misses and released sessions,
+            and you stay off the public leaderboard. Public: anyone who follows you sees them.
+          </p>
+        </div>
+
+        <div class="card-body">
+          <div class="field">
+            <label class="check" for="set-private">
+              <input id="set-private" v-model="isPrivate" type="checkbox" :disabled="savingPrivacy">
+              <span class="psy-field-label">private account</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <div class="msg-region" role="status">
+            <p v-if="privacyMsg" class="msg" :class="privacyOk ? 'msg--ok' : 'msg--err'">{{ privacyMsg }}</p>
+          </div>
+          <UButton class="settings-submit" type="submit" size="lg" :loading="savingPrivacy" :disabled="!privacyChanged">
+            update_privacy →
+          </UButton>
+        </div>
+      </form>
+
       <!-- ── security ──────────────────────────────────────────────────────── -->
       <form class="card" @submit.prevent="savePassword">
         <div class="card-head">
@@ -139,6 +168,7 @@ interface Me {
   email: string | null
   isAnonymous: boolean
   hasPassword: boolean
+  isPrivate: boolean
 }
 
 const loading = ref(true)
@@ -160,6 +190,13 @@ const savingPw = ref(false)
 const pwMsg = ref('')
 const pwOk = ref(false)
 
+const isPrivate = ref(true)
+const initialPrivate = ref(true)
+const savingPrivacy = ref(false)
+const privacyMsg = ref('')
+const privacyOk = ref(false)
+const privacyChanged = computed(() => isPrivate.value !== initialPrivate.value)
+
 const nameChanged = computed(() => username.value !== initialUsername.value && username.value.length >= 3)
 
 function friendly(e: unknown, fallback: string): string {
@@ -175,6 +212,8 @@ onMounted(async () => {
     username.value = me.handle
     email.value = me.email
     hasPassword.value = me.hasPassword
+    isPrivate.value = me.isPrivate
+    initialPrivate.value = me.isPrivate
   }
   catch {
     router.replace('/')
@@ -204,6 +243,28 @@ async function saveUsername() {
   }
   finally {
     savingName.value = false
+  }
+}
+
+async function savePrivacy() {
+  if (savingPrivacy.value || !privacyChanged.value) return
+  savingPrivacy.value = true
+  privacyMsg.value = ''
+  try {
+    const res = await apiFetch<{ isPrivate: boolean }>('/api/profile/privacy', {
+      method: 'POST',
+      body: { private: isPrivate.value },
+    })
+    initialPrivate.value = res.isPrivate
+    privacyOk.value = true
+    privacyMsg.value = res.isPrivate ? 'account is private' : 'account is public'
+  }
+  catch (e) {
+    privacyOk.value = false
+    privacyMsg.value = friendly(e, 'Could not update privacy.')
+  }
+  finally {
+    savingPrivacy.value = false
   }
 }
 
@@ -293,6 +354,9 @@ async function savePassword() {
 }
 
 .field { display: block; }
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--psy-signal); }
+.check .psy-field-label { margin: 0; }
 
 .input {
   width: 100%;

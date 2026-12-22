@@ -94,6 +94,12 @@ Database CHECK constraints (migration 008) are a looser backstop: sketch/ideogra
 - **Must:** usernames match `^[A-Za-z0-9_]{3,20}$`, are unique case-insensitively, and are written only by `profile/ensure` and `profile/username` (signed-up accounts only).
 - **Must:** username → email resolution happens only on the server (`email_by_identity`, service role). No route returns another user's email.
 
+### 5.1a Private and public accounts
+- **Must:** `profiles.is_private` defaults to true. The sign-up form offers the choice (on by default) and settings can change it (`profile/privacy`).
+- **Must:** whether someone may see another account's hits, misses or released sessions is decided by `public.can_view_results(viewer, owner)` and its rule only: yourself, a public account, or an **accepted** follower. Routes that show another user's results (`network/activity`, and any new one) read accepted follows only.
+- **Must:** a follow to a private account is stored as `pending` and only the followed account can accept or decline it (`network/requests`, followee taken from the session, never the body). Re-following never changes an existing edge's status. Going public accepts pending requests; going private keeps existing followers.
+- **Must:** private accounts don't appear in public leaderboard standings; the owner still sees their own row.
+
 ### 5.2 Sign-in
 - **Must:** `auth/login` returns one generic 401 for every failure (no account enumeration).
 - **Must:** sign-in and reset are throttled per hashed identity and per client IP (`throttleAuth`, table `auth_throttle`): login 10 per identity and 30 per IP per 15 minutes; reset 3 and 10. Because the server signs in on the user's behalf, Supabase Auth's own per-IP limits only ever see Netlify.

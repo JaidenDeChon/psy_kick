@@ -92,6 +92,21 @@
           <span class="activity-count">{{ followedCount }} followed</span>
         </div>
 
+        <!-- Follow requests to a private account (migration 009) -->
+        <div v-if="requests.length" class="requests" aria-labelledby="lb-requests-label">
+          <h3 id="lb-requests-label" class="requests-title">follow_requests · {{ requests.length }}</h3>
+          <div v-for="r in requests" :key="r.follower_id" class="activity-item">
+            <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(r.handle) }}</span>
+            <div class="activity-body requests-body">
+              <p class="activity-text"><span class="activity-actor">{{ r.handle }}</span> wants to follow you</p>
+              <div class="requests-actions">
+                <UButton size="xs" :loading="answering === r.follower_id" :aria-label="`approve ${r.handle}`" @click="answer(r.follower_id, true)">approve</UButton>
+                <UButton size="xs" color="neutral" variant="outline" :disabled="answering === r.follower_id" :aria-label="`decline ${r.handle}`" @click="answer(r.follower_id, false)">decline</UButton>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="activity-feed">
           <div v-if="loading" class="lb-empty">loading_</div>
           <template v-else-if="events.length">
@@ -146,6 +161,19 @@ const qualifiedCount = ref(0)
 const qualifyMin = ref(20)
 const events = ref<ActivityEvent[]>([])
 const followedCount = ref(0)
+interface FollowRequest { follower_id: string; handle: string; created_at: string }
+const requests = ref<FollowRequest[]>([])
+const answering = ref<string | null>(null)
+
+async function answer(followerId: string, approve: boolean) {
+  answering.value = followerId
+  try {
+    await apiFetch('/api/network/requests', { method: 'POST', body: { follower_id: followerId, approve } })
+    requests.value = requests.value.filter(r => r.follower_id !== followerId)
+  }
+  catch { /* leave it listed so it can be retried */ }
+  finally { answering.value = null }
+}
 const awaitingCount = ref(0)
 const reviewQueueCount = useState<number>('reviewQueueCount', () => 0)
 
@@ -174,11 +202,13 @@ function timeAgo(iso: string) {
 
 onMounted(async () => {
   try {
-    const [lb, act, q] = await Promise.all([
+    const [lb, act, q, req] = await Promise.all([
       apiFetch<{ standings: Row[]; qualified_count: number; qualify_min: number; you: Row | null }>('/api/network/leaderboard'),
       apiFetch<{ events: ActivityEvent[]; followed_count: number }>('/api/network/activity'),
       apiFetch<{ count: number; eligible: boolean }>('/api/review/queue').catch(() => ({ count: 0, eligible: false })),
+      apiFetch<{ requests: FollowRequest[] }>('/api/network/requests').catch(() => ({ requests: [] })),
     ])
+    requests.value = req.requests
     standings.value = lb.standings
     you.value = lb.you
     qualifiedCount.value = lb.qualified_count
@@ -290,6 +320,10 @@ onMounted(async () => {
 .activity-count { font-family: var(--psy-font-mono); font-size: 10px; color: var(--psy-text-faint); }
 
 .activity-feed { display: flex; flex-direction: column; }
+.requests { margin-bottom: 18px; }
+.requests-title { font-family: var(--psy-font-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--psy-text-faint); margin: 0 0 4px; }
+.requests-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.requests-actions { display: flex; gap: 8px; }
 .activity-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--psy-line); }
 .activity-body { min-width: 0; }
 .activity-text { font-size: 13px; line-height: 1.5; color: var(--psy-text-muted); margin: 0; }
