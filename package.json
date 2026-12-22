@@ -13,7 +13,9 @@
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
     "seed": "bun run scripts/seed-targets.ts",
-    "seed:upload": "bun run scripts/upload-seed.ts"
+    "seed:upload": "bun run scripts/upload-seed.ts",
+    "test": "bun test",
+    "test:a11y": "bun test tests/accessibility.test.ts"
   },
   "dependencies": {
     "@nuxt/fonts": "^0.14.0",

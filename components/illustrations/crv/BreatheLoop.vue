@@ -1,5 +1,5 @@
 <template>
-  <div class="orb-container">
+  <div class="orb-container" aria-hidden="true">
     <div class="orb-ring psy-glow" :style="ring1Style" />
     <div class="orb-ring psy-glow" :style="ring2Style" />
     <div class="orb-core psy-glow" :style="coreStyle" />
@@ -51,5 +51,12 @@ const coreStyle = computed(() => ({ animationPlayState: playState.value }))
   border-radius: 50%;
   border: 2px solid var(--psy-signal);
   opacity: 0;
+}
+
+/* The keyframes run from inline styles (so `paused` can drive them), which the
+   global reduced-motion rule doesn't reach; hold still here instead. */
+@media (prefers-reduced-motion: reduce) {
+  .orb-ring, .orb-core { animation: none !important; }
+  .orb-core { transform: none; opacity: 1; }
 }
 </style>

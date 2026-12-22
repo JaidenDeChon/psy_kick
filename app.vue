@@ -1,5 +1,8 @@
 <template>
   <UApp>
+    <!-- Announces the page title to screen readers after client-side
+         navigation (WCAG 4.1.3 / 2.4.2). Each page sets its title. -->
+    <NuxtRouteAnnouncer />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
@@ -38,5 +41,8 @@ useSeoMeta({
 
 useHead({
   link: [{ rel: 'canonical', href: siteUrl }],
+  // Pages set a short title of their own (usePageTitle); the brand follows it
+  // so every route has a unique, descriptive <title> (WCAG 2.4.2).
+  titleTemplate: (pageTitle?: string) => (pageTitle && pageTitle !== title ? `${pageTitle} · psy_kick` : title),
 })
 </script>

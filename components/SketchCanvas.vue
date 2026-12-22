@@ -4,10 +4,15 @@
     :class="[size === 'small' ? 'sketch-small' : 'sketch-normal', locked ? 'is-locked' : '']"
     :style="wrapStyle"
   >
-    <!-- Canvas -->
+    <!-- Canvas. Freehand drawing is path-based, so it's exempt from keyboard
+         operation (WCAG 2.1.1 exception); it's always optional, and the
+         description says where to write instead. Locked, it's an image. -->
     <canvas
       ref="canvasEl"
       class="sketch-canvas"
+      :role="locked ? 'img' : undefined"
+      :aria-label="canvasName"
+      :aria-describedby="locked ? undefined : descId"
       :style="{ touchAction: 'none', cursor: locked ? 'default' : (activeTool === 'pen' ? 'crosshair' : 'cell') }"
       @pointerdown="onDown"
       @pointermove="onMove"
@@ -16,65 +21,82 @@
       @pointerleave="onLeave"
     />
 
+    <p v-if="!locked" :id="descId" class="sr-only">
+      Draw with a mouse, pen or finger. Drawing is optional; you can describe what you sense in the text fields instead.
+    </p>
+
     <!-- Empty hint -->
     <div
       v-if="!locked && strokes.length === 0 && !drawing"
       class="sketch-hint label-mono"
       style="color: var(--psy-text-faint); pointer-events: none"
+      aria-hidden="true"
     >
       draw here_
     </div>
 
     <!-- Toolbar — unmounted when locked -->
-    <div v-if="!locked" class="sketch-toolbar">
+    <div v-if="!locked" class="sketch-toolbar" role="group" :aria-label="`${label} tools`">
       <button
+        type="button"
         :class="['toolbar-btn', activeTool === 'pen' ? 'active' : '']"
         title="Pen"
+        aria-label="Pen"
+        :aria-pressed="activeTool === 'pen'"
         @click="activeTool = 'pen'"
       >
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M2 12L5 9L11 3L12 4L6 10L3 13L2 12Z" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
           <path d="M10 2L12 4" stroke="currentColor" stroke-width="1.2"/>
         </svg>
       </button>
       <button
+        type="button"
         :class="['toolbar-btn', activeTool === 'erase' ? 'active' : '']"
         title="Eraser"
+        aria-label="Eraser"
+        :aria-pressed="activeTool === 'erase'"
         @click="activeTool = 'erase'"
       >
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <rect x="2" y="5" width="10" height="5" rx="1" stroke="currentColor" stroke-width="1.2" fill="none"/>
           <path d="M6 10L4 12" stroke="currentColor" stroke-width="1.2"/>
         </svg>
       </button>
 
-      <div class="toolbar-divider" />
+      <div class="toolbar-divider" aria-hidden="true" />
 
       <button
+        type="button"
         :class="['toolbar-btn', strokeWidth === THIN ? 'active' : '']"
         title="Thin stroke"
+        aria-label="Thin stroke"
+        :aria-pressed="strokeWidth === THIN"
         @click="strokeWidth = THIN"
       >
-        <span class="stroke-dot thin" />
+        <span class="stroke-dot thin" aria-hidden="true" />
       </button>
       <button
+        type="button"
         :class="['toolbar-btn', strokeWidth === THICK ? 'active' : '']"
         title="Thick stroke"
+        aria-label="Thick stroke"
+        :aria-pressed="strokeWidth === THICK"
         @click="strokeWidth = THICK"
       >
-        <span class="stroke-dot thick" />
+        <span class="stroke-dot thick" aria-hidden="true" />
       </button>
 
-      <div class="toolbar-divider" />
+      <div class="toolbar-divider" aria-hidden="true" />
 
-      <button class="toolbar-btn" title="Undo" @click="undo">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <button type="button" class="toolbar-btn" title="Undo" aria-label="Undo last stroke" @click="undo">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M3 7C3 4.8 4.8 3 7 3C9.2 3 11 4.8 11 7C11 9.2 9.2 11 7 11" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>
           <path d="M2 5L3 7L5 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
-      <button class="toolbar-btn" title="Clear" @click="clear">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <button type="button" class="toolbar-btn" title="Clear" aria-label="Clear drawing" @click="clear">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
         </svg>
       </button>
@@ -83,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed, useId } from 'vue'
 
 export interface Stroke {
   mode: 'pen' | 'erase'
@@ -95,15 +117,27 @@ const props = withDefaults(defineProps<{
   modelValue?: Stroke[]
   locked?: boolean
   size?: 'small' | 'normal'
+  /** Accessible name, e.g. "Ideogram" or "Their sketch". */
+  label?: string
 }>(), {
   modelValue: () => [],
   locked: false,
   size: 'normal',
+  label: 'Sketch',
 })
 
 const emit = defineEmits<{
   'update:modelValue': [strokes: Stroke[]]
 }>()
+
+const descId = `sketch-desc-${useId()}`
+
+// Name for the canvas. Locked, it's an image, so the name says whether
+// anything was drawn (a drawing can't be described in text here).
+const canvasName = computed(() => {
+  if (!props.locked) return `${props.label} drawing area`
+  return strokes.value.length > 0 ? props.label : `${props.label}: nothing drawn`
+})
 
 const THIN = 2.5
 const THICK = 6

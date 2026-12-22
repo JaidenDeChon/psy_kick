@@ -11,79 +11,86 @@
 
     <div class="lb-grid">
       <!-- ── Standings ──────────────────────────────────────────────────── -->
-      <div class="standings">
+      <section class="standings" aria-labelledby="lb-standings-label">
+        <h2 id="lb-standings-label" class="sr-only">Standings</h2>
         <div class="standings-meta">
           <span>{{ qualifiedCount }} qualified</span>
         </div>
 
-        <div class="standings-header">
-          <span class="col-rank">rank</span>
-          <span class="col-op">operator</span>
-          <span class="col-sample">sample</span>
-          <span class="col-bar">hit_rate · vs 25%</span>
-          <span class="col-rate">rate</span>
+        <!-- Grid rows with ARIA table roles, so the standings read as a table
+             without changing the layout (WCAG 1.3.1). -->
+        <div role="table" aria-labelledby="lb-standings-label">
+        <div class="standings-header" role="row">
+          <span class="col-rank" role="columnheader">rank</span>
+          <span class="col-op" role="columnheader">operator</span>
+          <span class="col-sample" role="columnheader">sample</span>
+          <span class="col-bar" aria-hidden="true">hit_rate · vs 25%</span>
+          <span class="col-rate" role="columnheader">rate</span>
         </div>
 
-        <div v-if="loading" class="lb-empty">loading_</div>
+        <div v-if="loading" class="lb-empty" role="status">loading_</div>
 
         <template v-else>
-          <div v-for="row in standings" :key="row.user_id" class="standings-row" :class="{ 'standings-row--me': you && row.user_id === you.user_id }">
-            <span class="col-rank rank-num">{{ row.rank }}</span>
-            <span class="col-op op-cell">
-              <span class="op-avatar">{{ avatar(row.handle) }}</span>
+          <div v-for="row in standings" :key="row.user_id" class="standings-row" role="row" :class="{ 'standings-row--me': you && row.user_id === you.user_id }">
+            <span class="col-rank rank-num" role="cell">{{ row.rank }}</span>
+            <span class="col-op op-cell" role="cell">
+              <span class="op-avatar" aria-hidden="true">{{ avatar(row.handle) }}</span>
               <span class="op-name">{{ row.handle }}</span>
             </span>
-            <span class="col-sample sample">n = {{ row.n }}</span>
-            <span class="col-bar"><RateBar :rate="row.hit_rate" /></span>
-            <span class="col-rate rate-val">{{ pct(row.hit_rate) }}%</span>
+            <span class="col-sample sample" role="cell">n = {{ row.n }}</span>
+            <span class="col-bar" aria-hidden="true"><RateBar :rate="row.hit_rate" /></span>
+            <span class="col-rate rate-val" role="cell">{{ pct(row.hit_rate) }}%</span>
           </div>
 
-          <div v-if="standings.length === 0" class="lb-empty lb-empty--block">
-            <p>No operators have qualified yet.</p>
-            <p class="lb-empty-sub">the board opens once someone reaches {{ qualifyMin }} crowd-scored sessions</p>
+          <div v-if="standings.length === 0" class="lb-empty lb-empty--block" role="row">
+            <div role="cell">
+              <p>No operators have qualified yet.</p>
+              <p class="lb-empty-sub">the board opens once someone reaches {{ qualifyMin }} crowd-scored sessions</p>
+            </div>
           </div>
 
           <!-- you row — only shown when held off the board (qualified = highlighted above) -->
-          <div v-if="you && !you.qualified" class="standings-row standings-row--you">
-            <span class="col-rank rank-num">—</span>
-            <span class="col-op op-cell">
-              <span class="op-avatar op-avatar--you">y</span>
+          <div v-if="you && !you.qualified" class="standings-row standings-row--you" role="row">
+            <span class="col-rank rank-num" role="cell">—</span>
+            <span class="col-op op-cell" role="cell">
+              <span class="op-avatar op-avatar--you" aria-hidden="true">y</span>
               <span class="op-name">you</span>
             </span>
-            <span class="col-sample sample">n = {{ you.n }}</span>
-            <span class="col-bar"><span class="bar-held" /></span>
-            <span class="col-rate rate-val rate-val--held">held</span>
+            <span class="col-sample sample" role="cell">n = {{ you.n }}</span>
+            <span class="col-bar" aria-hidden="true"><span class="bar-held" /></span>
+            <span class="col-rate rate-val rate-val--held" role="cell">held</span>
           </div>
 
-          <div v-else-if="!you" class="standings-row standings-row--you">
-            <span class="col-rank rank-num">—</span>
-            <span class="col-op op-cell">
-              <span class="op-avatar op-avatar--you">y</span>
+          <div v-else-if="!you" class="standings-row standings-row--you" role="row">
+            <span class="col-rank rank-num" role="cell">—</span>
+            <span class="col-op op-cell" role="cell">
+              <span class="op-avatar op-avatar--you" aria-hidden="true">y</span>
               <span class="op-name">you</span>
             </span>
-            <span class="col-sample sample">n = 0</span>
-            <span class="col-bar"><span class="bar-held" /></span>
-            <span class="col-rate rate-val rate-val--held">sign in</span>
+            <span class="col-sample sample" role="cell">n = 0</span>
+            <span class="col-bar" aria-hidden="true"><span class="bar-held" /></span>
+            <span class="col-rate rate-val rate-val--held" role="cell">sign in</span>
           </div>
         </template>
+        </div>
 
         <!-- held note + progress -->
         <div v-if="you && !you.qualified" class="held-note">
           <p class="held-text">Your rate is held off the board until n ≥ {{ qualifyMin }}.</p>
           <div class="progress">
-            <div class="progress-track"><div class="progress-fill" :style="{ width: progressPct + '%' }" /></div>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" :style="{ width: progressPct + '%' }" /></div>
             <span class="progress-label">{{ you.n }} / {{ qualifyMin }} · {{ Math.max(0, qualifyMin - you.n) }} more to qualify</span>
           </div>
         </div>
         <div v-else-if="!you" class="held-note">
           <p class="held-text">Sign in with a confirmed account to enter the standings.</p>
         </div>
-      </div>
+      </section>
 
       <!-- ── Following · Activity ───────────────────────────────────────── -->
-      <aside class="activity">
+      <aside class="activity" aria-labelledby="lb-activity-label">
         <div class="activity-head">
-          <span class="activity-title">following · activity</span>
+          <h2 id="lb-activity-label" class="activity-title">following · activity</h2>
           <span class="activity-count">{{ followedCount }} followed</span>
         </div>
 
@@ -91,7 +98,7 @@
           <div v-if="loading" class="lb-empty">loading_</div>
           <template v-else-if="events.length">
             <div v-for="ev in events" :key="ev.id" class="activity-item">
-              <span class="op-avatar op-avatar--sm">{{ avatar(ev.actor_handle) }}</span>
+              <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(ev.actor_handle) }}</span>
               <div class="activity-body">
                 <!-- eventText returns fixed, controlled markup (no user input interpolated) -->
                 <p class="activity-text"><span class="activity-actor">{{ ev.actor_handle }}</span> <span v-html="eventText(ev)" /></p>
@@ -107,7 +114,7 @@
 
         <!-- awaiting judgment callout -->
         <div class="awaiting" :class="{ 'awaiting--off': awaitingCount === 0 }">
-          <div class="awaiting-eyebrow">▣ awaiting_your_judgment</div>
+          <div class="awaiting-eyebrow"><span aria-hidden="true">▣ </span>awaiting_your_judgment</div>
           <p class="awaiting-text">
             {{ awaitingCount > 0
               ? `${awaitingCount} session${awaitingCount === 1 ? '' : 's'} need an independent judge.`
@@ -121,6 +128,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('Leaderboard')
+
 const { apiFetch } = useApi()
 
 interface Row {
