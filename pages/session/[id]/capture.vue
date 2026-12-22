@@ -550,9 +550,17 @@ onMounted(async () => {
 
 .field-hint--lead { margin: 0 0 16px; }
 
-/* Sensory inputs and the two text areas share one text size. */
-.capture-input { font-size: 13px; }
-.capture-input--aside { font-style: italic; }
+/* Sensory inputs and the two text areas share one text size. Nuxt UI may put
+   the class on its wrapper or on the field itself, so cover both. */
+.capture-cards :deep(.capture-input),
+.capture-cards :deep(.capture-input input),
+.capture-cards :deep(.capture-input textarea) { font-size: 13px; }
+.capture-cards :deep(textarea) { resize: none; }
+.capture-cards :deep(.capture-input--aside),
+.capture-cards :deep(.capture-input--aside textarea) {
+  font-style: italic;
+  color: var(--psy-text);
+}
 
 .ideogram-row {
   display: grid;
