@@ -9,7 +9,7 @@
           {{ result.reference_number }}
         </div>
 
-        <div class="hit-line">
+        <h1 class="hit-line">
           <span
             :class="result.hit ? 'hit-badge' : 'miss-badge'"
             style="font-size: 40px; font-weight: 700; font-family: var(--psy-font-mono)"
@@ -19,7 +19,7 @@
           <span class="label-mono" style="color: var(--psy-text-faint); margin-left: 16px; font-size: 12px">
             ranked #{{ result.target_rank }}/4
           </span>
-        </div>
+        </h1>
       </div>
 
       <!-- Side by side: sketch vs target -->
@@ -27,7 +27,7 @@
         <div class="comparison-col">
           <p class="label-mono" style="margin-bottom: 8px; color: var(--psy-text-muted)">your_sketch</p>
           <div class="comparison-panel">
-            <SketchCanvas :model-value="result.sketch" :locked="true" />
+            <SketchCanvas :model-value="result.sketch" :locked="true" label="Your sketch" />
           </div>
         </div>
 
@@ -60,7 +60,7 @@
             style="font-family: var(--psy-font-mono); font-size: 11px; color: var(--psy-text-faint)"
             @click="showInfo = true"
           >
-            ⓘ what these mean
+            <span aria-hidden="true">ⓘ </span>what these mean
           </UButton>
         </div>
 
@@ -159,6 +159,8 @@ const sessionId = route.params.id as string
 const result = ref<ResultData | null>(null)
 const loading = ref(true)
 const showInfo = ref(false)
+
+usePageTitle('Session result')
 
 // The judge step appends ?finished=1, so a freshly-completed session shows
 // "finish"; arriving from history (or resuming) shows "back to history".

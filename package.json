@@ -9,6 +9,7 @@
     "preview": "nuxt preview",
     "test": "bun test tests",
     "test:db": "supabase/tests/security/run.sh",
+    "test:a11y": "bun test tests/accessibility.test.ts",
     "postinstall": "nuxt prepare",
     "db:start": "supabase start",
     "db:stop": "supabase stop",

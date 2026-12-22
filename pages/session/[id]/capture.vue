@@ -2,7 +2,9 @@
   <div class="capture-screen">
     <!-- Header: reference + stepper -->
     <div class="capture-header">
-      <div class="ref-token" style="font-size: 18px; color: var(--psy-signal)">{{ referenceNumber }}</div>
+      <h1 class="ref-token" style="font-size: 18px; color: var(--psy-signal)">
+        <span class="sr-only">Capture impressions for target </span>{{ referenceNumber }}
+      </h1>
       <div class="stage-stepper">
         <span
           v-for="(stage, i) in stages"
@@ -10,7 +12,9 @@
           class="stage-dot"
           :class="{ active: currentStage === i, done: currentStage > i }"
           :title="stage"
+          aria-hidden="true"
         />
+        <span class="sr-only">Stage {{ currentStage + 1 }} of {{ stages.length }}: {{ stages[currentStage] }}</span>
       </div>
     </div>
 
@@ -21,21 +25,23 @@
       <section class="psy-card capture-card capture-card--signal">
         <div class="ideogram-row">
           <div class="field-col">
-            <div class="field-label label-mono">ideogram_</div>
-            <SketchCanvas v-model="form.ideogram" size="small" :locked="false" />
+            <div class="field-label label-mono" aria-hidden="true">ideogram_</div>
+            <SketchCanvas v-model="form.ideogram" size="small" :locked="false" label="Ideogram" />
           </div>
 
           <div class="field-col">
-            <div class="field-label label-mono">gestalt_</div>
-            <div class="tag-group">
+            <div id="cap-gestalt-label" class="field-label label-mono">gestalt_</div>
+            <div class="tag-group" role="group" aria-labelledby="cap-gestalt-label">
               <button
                 v-for="tag in GESTALT_TAGS"
                 :key="tag"
+                type="button"
                 class="tag-chip"
                 :class="{ selected: form.gestalt_tags.includes(tag) }"
+                :aria-pressed="form.gestalt_tags.includes(tag)"
                 @click="toggleTag(form.gestalt_tags, tag)"
               >
-                {{ tag }}
+                <span v-if="form.gestalt_tags.includes(tag)" class="tag-check" aria-hidden="true">✓ </span>{{ tag }}
               </button>
             </div>
           </div>
@@ -46,8 +52,9 @@
       <section class="psy-card capture-card">
         <div class="sensory-grid">
           <div v-for="field in SENSORY_FIELDS" :key="field.key" class="sensory-field">
-            <label class="field-label label-mono">{{ field.label }}</label>
+            <label class="field-label label-mono" :for="`cap-sense-${field.key}`">{{ field.label }}</label>
             <UInput
+              :id="`cap-sense-${field.key}`"
               v-model="form.sensory[field.key]"
               :placeholder="field.placeholder"
               :maxlength="200"
@@ -63,36 +70,40 @@
       <!-- Dimensionals + sketch -->
       <section class="psy-card capture-card">
         <div class="field-block">
-          <div class="field-label label-mono">dimensional_</div>
-          <div class="tag-group">
+          <div id="cap-dimensional-label" class="field-label label-mono">dimensional_</div>
+          <div class="tag-group" role="group" aria-labelledby="cap-dimensional-label">
             <button
               v-for="tag in DIMENSIONAL_TAGS"
               :key="tag"
+              type="button"
               class="tag-chip"
               :class="{ selected: form.dimensional_tags.includes(tag) }"
+              :aria-pressed="form.dimensional_tags.includes(tag)"
               @click="toggleTag(form.dimensional_tags, tag)"
             >
-              {{ tag }}
+              <span v-if="form.dimensional_tags.includes(tag)" class="tag-check" aria-hidden="true">✓ </span>{{ tag }}
             </button>
           </div>
         </div>
 
         <div class="field-block">
-          <div class="field-label label-mono">sketch_</div>
-          <SketchCanvas v-model="form.sketch" size="normal" :locked="false" />
+          <div class="field-label label-mono" aria-hidden="true">sketch_</div>
+          <SketchCanvas v-model="form.sketch" size="normal" :locked="false" label="Sketch" />
         </div>
       </section>
 
       <!-- AOL — set aside, recorded separately -->
       <section class="psy-card capture-card">
-        <div class="label-mono" style="color: var(--psy-text-faint); font-style: italic; margin-bottom: 8px">
+        <label for="cap-aol" class="label-mono" style="display: block; color: var(--psy-text-faint); font-style: italic; margin-bottom: 8px">
           aol_log · set_aside
-        </div>
-        <p style="font-size: 12px; color: var(--psy-text-faint); font-style: italic; margin-bottom: 10px">
+        </label>
+        <p id="cap-aol-hint" style="font-size: 12px; color: var(--psy-text-faint); font-style: italic; margin-bottom: 10px">
           Dump analytic guesses here to clear them from your mind. They are recorded separately.
         </p>
         <UTextarea
+          id="cap-aol"
           v-model="aolText"
+          aria-describedby="cap-aol-hint"
           class="w-full"
           :maxlength="5000"
           placeholder="lighthouse, mountain, machinery…"
@@ -104,8 +115,9 @@
 
       <!-- Notes -->
       <section class="psy-card capture-card">
-        <div class="field-label label-mono">notes_</div>
+        <label for="cap-notes" class="field-label label-mono">notes_</label>
         <UTextarea
+          id="cap-notes"
           v-model="form.notes"
           class="w-full"
           :maxlength="5000"
@@ -127,7 +139,7 @@
         style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
         @click="showCancelModal = true"
       >
-        ✕ cancel_session
+        <span aria-hidden="true">✕ </span>cancel_session
       </UButton>
       <UButton
         size="lg"
@@ -135,7 +147,7 @@
         style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
         @click="showLockModal = true"
       >
-        ▩ lock_session
+        <span aria-hidden="true">▩ </span>lock_session
       </UButton>
     </div>
 
@@ -153,7 +165,7 @@
           All drawings and notes become permanently read-only. You'll rank the candidates, then the target image is revealed.
         </p>
         <div class="psy-panel" style="padding: 12px">
-          <p class="ref-token" style="font-size: 16px; color: var(--psy-signal)">{{ referenceNumber }}</p>
+          <p class="ref-token" style="font-size: 16px; color: var(--psy-text-highlighted)">{{ referenceNumber }}</p>
           <p class="label-mono" style="margin-top: 8px; color: var(--psy-text-muted)">
             {{ fieldCount }} fields captured · sketch {{ hasSketch ? 'included' : 'empty' }}
           </p>
@@ -171,7 +183,7 @@
             style="font-family: var(--psy-font-mono); letter-spacing: 0.05em"
             @click="lockAndJudge"
           >
-            ▩ lock &amp; judge
+            <span aria-hidden="true">▩ </span>lock &amp; judge
           </UButton>
         </div>
       </template>
@@ -201,14 +213,12 @@
             style="font-family: var(--psy-font-mono); letter-spacing: 0.05em"
             @click="cancelSession"
           >
-            ✕ discard
+            <span aria-hidden="true">✕ </span>discard
           </UButton>
         </div>
       </template>
     </DialogShell>
 
-    <!-- Save indicator -->
-    <div v-if="saving" class="save-indicator label-mono">saving_</div>
   </div>
 </template>
 
@@ -228,6 +238,8 @@ const cancelling = ref(false)
 const saving = ref(false)
 const currentStage = ref(0)
 const stages = ['gestalt', 'sensory', 'form']
+
+usePageTitle('Capture impressions')
 
 const GESTALT_TAGS = ['land', 'water', 'structure', 'motion', 'life', 'energy']
 const DIMENSIONAL_TAGS = ['tall', 'short', 'wide', 'narrow', 'open', 'enclosed', 'flat', 'deep', 'curved', 'angular']
@@ -568,12 +580,4 @@ onMounted(async () => {
   width: 100%;
 }
 
-.save-indicator {
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
-  font-size: 10px;
-  color: var(--psy-text-faint);
-  animation: psy-blink 1s step-end infinite;
-}
 </style>

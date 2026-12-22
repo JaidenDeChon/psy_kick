@@ -1,20 +1,20 @@
 <template>
   <div class="judge-screen">
     <div class="judge-header">
-      <h2 style="font-size: 20px; font-weight: 700">Which best matches your impressions?</h2>
-      <p class="label-mono" style="color: var(--psy-text-faint); margin-top: 4px">
+      <h1 style="font-size: 20px; font-weight: 700">Which best matches your impressions?</h1>
+      <p id="judge-instructions" class="label-mono" style="color: var(--psy-text-faint); margin-top: 4px">
         chance = 25% · rank all four · #1 = best match
       </p>
     </div>
 
     <div class="judge-body">
       <!-- Recorded impressions panel -->
-      <div class="impressions-panel psy-panel">
-        <p class="label-mono" style="color: var(--psy-text-muted); margin-bottom: 12px">recorded_impressions</p>
+      <section class="impressions-panel psy-panel" aria-labelledby="judge-impressions-label">
+        <h2 id="judge-impressions-label" class="label-mono" style="color: var(--psy-text-muted); margin-bottom: 12px">recorded_impressions</h2>
 
         <div v-if="sketch.length > 0" style="margin-bottom: 12px">
-          <p class="label-mono" style="margin-bottom: 6px; color: var(--psy-text-faint)">sketch_</p>
-          <SketchCanvas :model-value="sketch" :locked="true" size="small" />
+          <p class="label-mono" style="margin-bottom: 6px; color: var(--psy-text-faint)" aria-hidden="true">sketch_</p>
+          <SketchCanvas :model-value="sketch" :locked="true" size="small" label="Your sketch" />
         </div>
 
         <div v-if="gestaltTags.length > 0" style="margin-bottom: 10px">
@@ -41,7 +41,7 @@
             <span v-for="tag in dimensionalTags" :key="tag" class="tag-chip selected">{{ tag }}</span>
           </div>
         </div>
-      </div>
+      </section>
 
       <!-- Candidate images -->
       <div class="candidates-grid">
@@ -62,12 +62,14 @@
             <div v-else class="candidate-placeholder label-mono">loading_</div>
           </div>
 
-          <div class="rank-selector">
+          <div class="rank-selector" role="group" :aria-label="`Rank for candidate ${candidate.slot}`">
             <button
               v-for="r in [1, 2, 3, 4]"
               :key="r"
+              type="button"
               class="rank-btn"
               :class="{ active: ranks[candidate.id] === r }"
+              :aria-pressed="ranks[candidate.id] === r"
               @click="assignRank(candidate.id, r)"
             >
               #{{ r }}
@@ -78,8 +80,11 @@
     </div>
 
     <!-- Submit -->
+    <!-- Announces rank changes, including a rank moved off another candidate. -->
+    <p class="sr-only" role="status">{{ rankAnnouncement }}</p>
+
     <div class="submit-row">
-      <p v-if="rankError" style="color: var(--psy-locked); font-size: 13px">{{ rankError }}</p>
+      <p v-if="rankError" role="alert" style="color: var(--psy-locked-text); font-size: 13px">{{ rankError }}</p>
       <UButton
         size="lg"
         :loading="submitting"
@@ -117,6 +122,9 @@ const textureImpression = ref('')
 const ranks = ref<Record<string, number>>({})
 const submitting = ref(false)
 const rankError = ref('')
+const rankAnnouncement = ref('')
+
+usePageTitle('Judge the candidates')
 
 const allRanked = computed(() => {
   const values = Object.values(ranks.value)
@@ -126,14 +134,22 @@ const allRanked = computed(() => {
   )
 })
 
+function slotOf(id: string) {
+  return candidates.value.find(c => c.id === id)?.slot ?? '?'
+}
+
 function assignRank(candidateId: string, rank: number) {
   // Swap: if another candidate already has this rank, unset it
+  let bumped: string | null = null
   for (const [id, r] of Object.entries(ranks.value)) {
     if (r === rank && id !== candidateId) {
       delete ranks.value[id]
+      bumped = id
     }
   }
   ranks.value[candidateId] = rank
+  rankAnnouncement.value = `Candidate ${slotOf(candidateId)} ranked #${rank}.`
+    + (bumped ? ` Candidate ${slotOf(bumped)} is now unranked.` : '')
 }
 
 async function submitRanking() {
@@ -323,9 +339,12 @@ onMounted(async () => {
 }
 
 .rank-btn.active {
+  /* Filled, not just tinted, so the chosen rank doesn't rely on hue alone
+     (WCAG 1.4.1); matches the review_others rank buttons. */
   border-color: var(--psy-tan);
-  background: rgba(154, 123, 58, 0.12);
-  color: var(--psy-tan);
+  background: var(--psy-tan);
+  color: var(--psy-bg);
+  font-weight: 700;
 }
 
 .submit-row {

@@ -13,11 +13,11 @@
     </div>
 
     <!-- Loading -->
-    <div v-if="state === 'loading'" class="empty-line">loading_</div>
+    <div v-if="state === 'loading'" class="empty-line" role="status">loading_</div>
 
     <!-- Gate: not a cloud + verified account -->
     <div v-else-if="state === 'gate'" class="panel-card panel-card--faint gate-card">
-      <div class="card-eyebrow card-eyebrow--faint">⃠ confirmed_account_required</div>
+      <div class="card-eyebrow card-eyebrow--faint"><span aria-hidden="true">⃠ </span>confirmed_account_required</div>
       <h2 class="card-title">Sign in to review.</h2>
       <p class="card-body">
         Judging others is for confirmed operators only — it's what keeps crowd-scores
@@ -37,27 +37,27 @@
 
     <!-- Intro -->
     <div v-else-if="state === 'intro'" class="panel-card panel-card--signal intro-card">
-      <div class="card-eyebrow card-eyebrow--signal">▣ {{ count }} session{{ count === 1 ? '' : 's' }} awaiting your judgment</div>
+      <div class="card-eyebrow card-eyebrow--signal"><span aria-hidden="true">▣ </span>{{ count }} session{{ count === 1 ? '' : 's' }} awaiting your judgment</div>
       <h2 class="card-title">Ready to review.</h2>
       <p class="card-body">
         You're judging someone else's session. Carefully review their session notes and
         sketches and rank the images accordingly.
       </p>
-      <button class="btn btn--signal" :disabled="loadingNext" @click="beginReview">
+      <button type="button" class="btn btn--signal" :disabled="loadingNext" @click="beginReview">
         {{ loadingNext ? 'loading_' : 'begin_review →' }}
       </button>
     </div>
 
     <!-- Result -->
     <div v-else-if="state === 'result'" class="panel-card result-card" :class="result.hit ? 'panel-card--hit' : 'panel-card--neutral'">
-      <div class="card-eyebrow" :class="result.hit ? 'card-eyebrow--hit' : 'card-eyebrow--faint'">✓ ranking_recorded</div>
-      <h2 class="card-title">{{ result.hit ? 'You read it correctly.' : 'Not this time.' }}</h2>
+      <div class="card-eyebrow" :class="result.hit ? 'card-eyebrow--hit' : 'card-eyebrow--faint'"><span aria-hidden="true">✓ </span>ranking_recorded</div>
+      <h2 ref="resultHeading" class="card-title" tabindex="-1">{{ result.hit ? 'You read it correctly.' : 'Not this time.' }}</h2>
       <p class="card-body">Your vote has been added to this session's crowd-score.</p>
 
       <!-- Modest reveal: which candidate was the true target + how you ranked it -->
       <div class="reveal-block">
         <div class="reveal-thumb" :class="{ 'reveal-thumb--hit': result.hit }">
-          <img v-if="result.targetUrl" :src="result.targetUrl" alt="true target" />
+          <img v-if="result.targetUrl" :src="result.targetUrl" :alt="`true target, ${result.targetLabel}`" />
           <div v-else class="reveal-thumb-ph">img</div>
         </div>
         <div class="reveal-meta">
@@ -71,7 +71,7 @@
       </div>
 
       <div class="result-actions">
-        <button class="btn btn--primary" :disabled="loadingNext" @click="advance">
+        <button type="button" class="btn btn--primary" :disabled="loadingNext" @click="advance">
           {{ hasMore ? 'next_session →' : 'finish →' }}
         </button>
         <NuxtLink to="/leaderboard" class="btn btn--ghost">back to network</NuxtLink>
@@ -81,7 +81,7 @@
     <!-- Ranking -->
     <div v-else-if="state === 'ranking'" class="ranking">
       <div class="ranking-head">
-        <h2 class="ranking-title">Rank the four candidates against those impressions.</h2>
+        <h2 ref="rankingHeading" class="ranking-title" tabindex="-1">Rank the four candidates against those impressions.</h2>
         <div class="ranking-scale">
           <span class="scale-chance">chance = 25%</span>
           <span class="scale-weak">4 = weakest</span>
@@ -94,12 +94,12 @@
 
       <div class="ranking-body">
         <!-- Recorded impressions -->
-        <aside class="impressions panel-card panel-card--signal">
-          <div class="card-eyebrow card-eyebrow--signal">recorded_impressions</div>
+        <section class="impressions panel-card panel-card--signal" aria-labelledby="review-impressions-label">
+          <h3 id="review-impressions-label" class="card-eyebrow card-eyebrow--signal">recorded_impressions</h3>
 
           <div class="impressions-sketch">
-            <div class="impressions-sketch-label">their_sketch</div>
-            <SketchCanvas v-if="hasSketch" :model-value="sketch" :locked="true" size="small" />
+            <div class="impressions-sketch-label" aria-hidden="true">their_sketch</div>
+            <SketchCanvas v-if="hasSketch" :model-value="sketch" :locked="true" size="small" label="Their sketch" />
             <div v-else class="sketch-empty">no sketch recorded</div>
           </div>
 
@@ -108,9 +108,9 @@
             <div v-if="colorText" class="impression-line"><dt>color</dt><dd>{{ colorText }}</dd></div>
             <div v-if="textureText" class="impression-line"><dt>texture</dt><dd>{{ textureText }}</dd></div>
             <div v-if="dimensionsText" class="impression-line"><dt>dimensions</dt><dd>{{ dimensionsText }}</dd></div>
-            <div v-if="!anyImpression" class="impression-line impression-line--empty"><dd>no written impressions — judge on the sketch</dd></div>
           </dl>
-        </aside>
+          <p v-if="!anyImpression" class="impression-line impression-line--empty">no written impressions — judge on the sketch</p>
+        </section>
 
         <!-- Candidates -->
         <div class="candidates">
@@ -122,17 +122,19 @@
           >
             <div class="candidate-img">
               <img v-if="c.image_url" :src="c.image_url" :alt="candidateLabel(i)" loading="lazy" />
-              <span class="candidate-name">{{ candidateLabel(i) }}</span>
-              <span class="candidate-badge" :class="rankBadgeClass(c.id)">
+              <span class="candidate-name" aria-hidden="true">{{ candidateLabel(i) }}</span>
+              <span class="candidate-badge" :class="rankBadgeClass(c.id)" aria-hidden="true">
                 {{ ranks[c.id] ? '#' + ranks[c.id] : 'unranked' }}
               </span>
             </div>
-            <div class="candidate-rank">
-              <span class="candidate-rank-label">rank</span>
+            <div class="candidate-rank" role="group" :aria-label="`rank for ${candidateLabel(i)}`">
+              <span class="candidate-rank-label" aria-hidden="true">rank</span>
               <button
                 v-for="r in [1, 2, 3, 4]"
                 :key="r"
+                type="button"
                 class="rank-btn"
+                :aria-pressed="ranks[c.id] === r"
                 :class="{ 'rank-btn--top': ranks[c.id] === r && r === 1, 'rank-btn--on': ranks[c.id] === r && r !== 1 }"
                 @click="assignRank(c.id, r)"
               >{{ r }}</button>
@@ -141,9 +143,12 @@
         </div>
       </div>
 
+      <!-- Announces rank changes, including a rank moved off another candidate. -->
+      <p class="sr-only" role="status">{{ rankAnnouncement }}</p>
+
       <div class="ranking-submit">
-        <p v-if="submitError" class="submit-error">{{ submitError }}</p>
-        <button class="btn" :class="allRanked ? 'btn--primary' : 'btn--idle'" :disabled="!allRanked || submitting" @click="submitRanking">
+        <p v-if="submitError" class="submit-error" role="alert">{{ submitError }}</p>
+        <button type="button" class="btn" :class="allRanked ? 'btn--primary' : 'btn--idle'" :disabled="!allRanked || submitting" @click="submitRanking">
           {{ submitting ? 'recording_' : (allRanked ? 'submit_ranking →' : 'rank all four to submit') }}
         </button>
       </div>
@@ -152,7 +157,10 @@
 </template>
 
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import type { Stroke } from '~/components/SketchCanvas.vue'
+
+usePageTitle('Review others')
 
 const { apiFetch } = useApi()
 
@@ -183,6 +191,15 @@ const hasMore = ref(false)
 const loadingNext = ref(false)
 const submitting = ref(false)
 const submitError = ref('')
+const rankAnnouncement = ref('')
+
+// After the view swaps (intro → ranking → result → next ranking) the button
+// that was focused is gone, so move focus to the new view's heading (WCAG 2.4.3).
+const rankingHeading = ref<HTMLElement | null>(null)
+const resultHeading = ref<HTMLElement | null>(null)
+function focusSoon(el: Ref<HTMLElement | null>) {
+  nextTick(() => el.value?.focus())
+}
 
 const result = reactive({
   hit: false,
@@ -214,11 +231,18 @@ function rankBadgeClass(id: string) {
   if (!r) return 'candidate-badge--unranked'
   return r === 1 ? 'candidate-badge--top' : 'candidate-badge--on'
 }
+function labelFor(id: string) {
+  const i = candidates.value.findIndex(c => c.id === id)
+  return i >= 0 ? candidateLabel(i) : 'candidate'
+}
 function assignRank(id: string, rank: number) {
+  let bumped: string | null = null
   for (const [cid, r] of Object.entries(ranks.value)) {
-    if (r === rank && cid !== id) delete ranks.value[cid]
+    if (r === rank && cid !== id) { delete ranks.value[cid]; bumped = cid }
   }
   ranks.value[id] = rank
+  rankAnnouncement.value = `${labelFor(id)} ranked ${rank}.`
+    + (bumped ? ` ${labelFor(bumped)} is now unranked.` : '')
 }
 
 function applySession(s: ReviewSession) {
@@ -230,7 +254,9 @@ function applySession(s: ReviewSession) {
   sensory.value = s.perceptions.sensory ?? {}
   ranks.value = {}
   submitError.value = ''
+  rankAnnouncement.value = ''
   state.value = 'ranking'
+  focusSoon(rankingHeading)
 }
 
 async function beginReview() {
@@ -263,6 +289,7 @@ async function submitRanking() {
     hasMore.value = res.remaining > 0
     reviewQueueCount.value = Math.max(0, res.remaining)
     state.value = 'result'
+    focusSoon(resultHeading)
   }
   catch (e: unknown) {
     submitError.value = (e as { data?: { message?: string } }).data?.message ?? 'Submission failed'
@@ -353,6 +380,7 @@ onMounted(async () => {
 }
 .panel-card--signal { border-top: 2px solid var(--psy-signal); }
 .panel-card--hit    { border-top: 2px solid var(--psy-hit); }
+.card-title:focus, .ranking-title:focus { outline: none; }
 .panel-card--neutral { border-top: 2px solid var(--psy-line-strong); }
 .panel-card--faint  { border-top: 2px solid var(--psy-line-strong); }
 .panel-card--dashed { border-style: dashed; text-align: center; }
@@ -400,7 +428,7 @@ onMounted(async () => {
   transition: filter 0.12s, background 0.12s, color 0.12s;
 }
 .btn:disabled { opacity: 0.55; cursor: default; }
-.btn--signal { background: var(--psy-signal); color: #fff; }
+.btn--signal { background: var(--psy-signal-fill); color: var(--psy-on-signal); }
 .btn--signal:hover:not(:disabled) { filter: brightness(1.08); }
 .btn--primary { background: var(--psy-tan); color: var(--psy-bg); font-weight: 600; }
 .btn--primary:hover:not(:disabled) { filter: brightness(1.06); }
@@ -555,7 +583,7 @@ onMounted(async () => {
 .impression-line dt { color: var(--psy-text-faint); margin: 0; }
 .impression-line dt::after { content: " ·"; }
 .impression-line dd { color: var(--psy-text); margin: 0; }
-.impression-line--empty dd { color: var(--psy-text-faint); font-size: 12px; }
+.impression-line--empty { color: var(--psy-text-faint); font-size: 12px; margin: 0; }
 
 /* ── Candidate cards ─────────────────────────────────────────────────────── */
 .candidates {
@@ -600,7 +628,7 @@ onMounted(async () => {
   border-radius: 2px;
 }
 .candidate-badge--unranked { color: var(--psy-text-faint); background: color-mix(in srgb, var(--psy-bg) 55%, transparent); }
-.candidate-badge--top { color: #fff; background: var(--psy-signal); font-weight: 600; }
+.candidate-badge--top { color: var(--psy-on-signal); background: var(--psy-signal-fill); font-weight: 600; }
 .candidate-badge--on  { color: var(--psy-bg); background: var(--psy-tan); font-weight: 600; }
 
 .candidate-rank {
@@ -631,7 +659,7 @@ onMounted(async () => {
   transition: border-color 0.12s, color 0.12s, background 0.12s;
 }
 .rank-btn:hover { border-color: var(--psy-tan); color: var(--psy-text); }
-.rank-btn--top { background: var(--psy-signal); border-color: var(--psy-signal); color: #fff; }
+.rank-btn--top { background: var(--psy-signal-fill); border-color: var(--psy-signal-fill); color: var(--psy-on-signal); }
 .rank-btn--on  { background: var(--psy-tan); border-color: var(--psy-tan); color: var(--psy-bg); }
 
 .ranking-submit {
@@ -641,7 +669,7 @@ onMounted(async () => {
   gap: 8px;
   margin-top: 26px;
 }
-.submit-error { color: var(--psy-locked-fg); font-size: 13px; }
+.submit-error { color: var(--psy-locked-text); font-size: 13px; }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 880px) {

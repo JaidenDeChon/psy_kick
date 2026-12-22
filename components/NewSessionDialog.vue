@@ -29,12 +29,13 @@
       <div class="foot">
         <button
           v-if="sessions.length === 1"
+          type="button"
           class="ghost"
           @click="$emit('cancel-restart')"
         >
           cancel_and_start_new
         </button>
-        <button class="primary" @click="$emit('resume')">
+        <button type="button" class="primary" @click="$emit('resume')">
           {{ sessions.length === 1 ? 'resume_session →' : 'review_active →' }}
         </button>
       </div>
@@ -97,8 +98,8 @@ defineEmits<{ resume: []; 'cancel-restart': [] }>()
 .ghost:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
 
 .primary {
-  background: var(--psy-signal);
-  color: #fff;
+  background: var(--psy-signal-fill);
+  color: var(--psy-on-signal);
   border: none;
   border-radius: 2px;
   padding: 12px 20px;
@@ -109,5 +110,5 @@ defineEmits<{ resume: []; 'cancel-restart': [] }>()
   cursor: pointer;
 }
 
-.primary:hover { background: var(--psy-signal-400, var(--psy-signal)); }
+.primary:hover { background: var(--psy-signal-fill-hover); }
 </style>

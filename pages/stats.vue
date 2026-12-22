@@ -3,7 +3,7 @@
     <div class="screen-eyebrow">// your_scores_vs_chance</div>
     <h1 class="screen-title">stats</h1>
 
-    <div v-if="loading" class="empty-state">loading_</div>
+    <div v-if="loading" class="empty-state" role="status">loading_</div>
 
     <div v-else-if="!hasData" class="empty-state empty-state--block">
       <p class="empty-lead">No judged sessions yet.</p>
@@ -31,16 +31,19 @@
 
       <!-- Cumulative chart -->
       <div class="chart-section">
-        <div class="chart-label">cumulative_rate vs 25% baseline</div>
-        <div class="chart-plot">
-          <div class="chart-baseline"></div>
-          <div class="chart-baseline-tag">25% chance</div>
-          <svg viewBox="0 0 600 200" preserveAspectRatio="none" class="chart-svg">
+        <h2 id="stats-chart-label" class="chart-label">cumulative_rate vs 25% baseline</h2>
+        <!-- The chart is an image with a text summary (WCAG 1.1.1); the
+             numbers it plots are in the headline and detail rows. -->
+        <div class="chart-plot" role="img" aria-labelledby="stats-chart-label" :aria-describedby="'stats-chart-summary'">
+          <div class="chart-baseline" aria-hidden="true"></div>
+          <div class="chart-baseline-tag" aria-hidden="true">25% chance</div>
+          <svg viewBox="0 0 600 200" preserveAspectRatio="none" class="chart-svg" aria-hidden="true" focusable="false">
             <polyline :points="chartPoints" fill="none" stroke="var(--psy-signal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
             <circle v-if="lastPoint" :cx="lastPoint.x" :cy="lastPoint.y" r="4.5" fill="var(--psy-signal)" />
           </svg>
         </div>
-        <div class="chart-axis">
+        <p id="stats-chart-summary" class="sr-only">{{ chartSummary }}</p>
+        <div class="chart-axis" aria-hidden="true">
           <span v-for="lbl in axisLabels" :key="lbl">{{ lbl }}</span>
         </div>
       </div>
@@ -53,8 +56,8 @@
       <!-- Statistics detail (quiet) -->
       <div class="detail">
         <div class="detail-head">
-          <div class="detail-label">// statistics_detail</div>
-          <button class="detail-info" @click="showInfo = true">ⓘ what these mean</button>
+          <h2 class="detail-label">// statistics_detail</h2>
+          <button type="button" class="detail-info" @click="showInfo = true"><span aria-hidden="true">ⓘ </span>what these mean</button>
         </div>
         <div class="detail-rows">
           <div class="detail-row">
@@ -70,22 +73,30 @@
 
       <!-- Leaderboard -->
       <div class="leaderboard">
-        <div class="leaderboard-label">// leaderboard · sustained_only</div>
+        <h2 id="stats-lb-label" class="leaderboard-label">// leaderboard · sustained_only</h2>
         <div class="leaderboard-sub">
           Gated to <span class="tan">n ≥ 20</span> so lucky streaks don't rank. You appear once you qualify.
         </div>
-        <div class="leaderboard-table">
-          <div v-for="(row, i) in leaders" :key="row.name" class="leaderboard-row">
-            <span class="lb-rank" :class="{ 'lb-rank--lead': i === 0 }">{{ i + 1 }}</span>
-            <span class="lb-name">{{ row.name }}</span>
-            <span class="lb-n">n = {{ row.n }}</span>
-            <span class="lb-rate">{{ row.rate }}%</span>
+        <!-- A data table built from grid rows; ARIA table roles keep the
+             semantics without touching the layout (WCAG 1.3.1). -->
+        <div class="leaderboard-table" role="table" aria-labelledby="stats-lb-label">
+          <div role="row" class="sr-only">
+            <span role="columnheader">rank</span>
+            <span role="columnheader">operator</span>
+            <span role="columnheader">sessions</span>
+            <span role="columnheader">hit rate</span>
           </div>
-          <div class="leaderboard-row leaderboard-row--you">
-            <span class="lb-rank lb-rank--faint">{{ qualified ? '·' : '—' }}</span>
-            <span class="lb-name lb-name--you">you</span>
-            <span class="lb-n">n = {{ stats!.n }}</span>
-            <span class="lb-rate" :class="qualified ? 'lb-rate--you' : 'lb-rate--faint'">
+          <div v-for="(row, i) in leaders" :key="row.name" class="leaderboard-row" role="row">
+            <span class="lb-rank" :class="{ 'lb-rank--lead': i === 0 }" role="cell">{{ i + 1 }}</span>
+            <span class="lb-name" role="cell">{{ row.name }}</span>
+            <span class="lb-n" role="cell">n = {{ row.n }}</span>
+            <span class="lb-rate" role="cell">{{ row.rate }}%</span>
+          </div>
+          <div class="leaderboard-row leaderboard-row--you" role="row">
+            <span class="lb-rank lb-rank--faint" role="cell">{{ qualified ? '·' : '—' }}</span>
+            <span class="lb-name lb-name--you" role="cell">you</span>
+            <span class="lb-n" role="cell">n = {{ stats!.n }}</span>
+            <span class="lb-rate" :class="qualified ? 'lb-rate--you' : 'lb-rate--faint'" role="cell">
               {{ qualified ? ratePct + '%' : 'keep going' }}
             </span>
           </div>
@@ -99,6 +110,8 @@
 
 <script setup lang="ts">
 import type { RunningStats } from '~/server/utils/scoring'
+
+usePageTitle('Stats')
 
 const { apiFetch } = useApi()
 
@@ -139,6 +152,12 @@ const lastPoint = computed(() => {
   if (!pts.length) return null
   const i = pts.length - 1
   return { x: (i / Math.max(pts.length - 1, 1)) * 600, y: (1 - pts[i]!.rate) * 200 }
+})
+
+const chartSummary = computed(() => {
+  if (!stats.value) return ''
+  return `Line chart of your cumulative hit rate across ${stats.value.n} judged sessions, `
+    + `now ${ratePct.value}%, against the 25% chance baseline.`
 })
 
 const axisLabels = computed(() => {
