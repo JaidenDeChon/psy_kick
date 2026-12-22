@@ -97,7 +97,7 @@ GROUPS: dict[str, list[str]] = {
     "messages": [
         "server/utils/auth.ts",
         "server/api/auth/login.post.ts",
-        "server/api/auth/reserve-username.post.ts",
+        "server/api/auth/username-available.post.ts",
         "server/api/auth/reset.post.ts",
         "server/api/session/begin.post.ts",
     ],
