@@ -1,16 +1,14 @@
 <template>
   <section class="review-screen">
     <!-- Header -->
-    <div class="review-head">
-      <div>
-        <div class="screen-eyebrow">// blind_corroboration · server_assigned</div>
-        <h1 class="screen-title">review_others</h1>
-      </div>
-      <div v-if="state === 'ranking' || state === 'result'" class="queue-chip">
-        <span class="queue-chip-k">queue</span>
-        <span class="queue-chip-v">session {{ position }} / {{ total }}</span>
-      </div>
-    </div>
+    <ScreenHeader class="review-head" eyebrow="blind_corroboration · server_assigned" title="review_others">
+      <template v-if="state === 'ranking' || state === 'result'" #aside>
+        <div class="queue-chip">
+          <span class="queue-chip-k">queue</span>
+          <span class="queue-chip-v">session {{ position }} / {{ total }}</span>
+        </div>
+      </template>
+    </ScreenHeader>
 
     <!-- Loading -->
     <div v-if="state === 'loading'" class="empty-line">loading_</div>
@@ -43,9 +41,9 @@
         You're judging someone else's session. Carefully review their session notes and
         sketches and rank the images accordingly.
       </p>
-      <button class="btn btn--signal" :disabled="loadingNext" @click="beginReview">
-        {{ loadingNext ? 'loading_' : 'begin_review →' }}
-      </button>
+      <UButton color="secondary" size="lg" :loading="loadingNext" @click="beginReview">
+        begin_review →
+      </UButton>
     </div>
 
     <!-- Result -->
@@ -71,10 +69,10 @@
       </div>
 
       <div class="result-actions">
-        <button class="btn btn--primary" :disabled="loadingNext" @click="advance">
+        <UButton class="result-action" size="lg" :loading="loadingNext" @click="advance">
           {{ hasMore ? 'next_session →' : 'finish →' }}
-        </button>
-        <NuxtLink to="/leaderboard" class="btn btn--ghost">back to network</NuxtLink>
+        </UButton>
+        <UButton class="result-action" to="/leaderboard" color="neutral" variant="outline" size="lg">back to network</UButton>
       </div>
     </div>
 
@@ -143,9 +141,17 @@
 
       <div class="ranking-submit">
         <p v-if="submitError" class="submit-error">{{ submitError }}</p>
-        <button class="btn" :class="allRanked ? 'btn--primary' : 'btn--idle'" :disabled="!allRanked || submitting" @click="submitRanking">
-          {{ submitting ? 'recording_' : (allRanked ? 'submit_ranking →' : 'rank all four to submit') }}
-        </button>
+        <UButton
+          class="submit-action"
+          size="lg"
+          :color="allRanked ? 'primary' : 'neutral'"
+          :variant="allRanked ? 'solid' : 'outline'"
+          :loading="submitting"
+          :disabled="!allRanked"
+          @click="submitRanking"
+        >
+          {{ allRanked ? 'submit_ranking →' : 'rank all four to submit' }}
+        </UButton>
       </div>
     </div>
   </section>
@@ -303,32 +309,7 @@ onMounted(async () => {
 }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
-.review-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-bottom: 30px;
-}
-
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
-}
+.review-head { margin-bottom: 30px; }
 
 .queue-chip {
   border: 1px solid var(--psy-line-strong);
@@ -341,7 +322,7 @@ onMounted(async () => {
   gap: 8px;
   white-space: nowrap;
 }
-.queue-chip-k { color: var(--psy-tan); }
+.queue-chip-k { color: var(--psy-tan-text); }
 .queue-chip-v { color: var(--psy-text-faint); }
 
 /* ── Cards ───────────────────────────────────────────────────────────────── */
@@ -384,29 +365,7 @@ onMounted(async () => {
   max-width: 46ch;
 }
 
-.intro-card .btn { margin-top: 22px; }
-
-/* ── Buttons ─────────────────────────────────────────────────────────────── */
-.btn {
-  display: inline-block;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  padding: 11px 18px;
-  border-radius: 2px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  text-decoration: none;
-  transition: filter 0.12s, background 0.12s, color 0.12s;
-}
-.btn:disabled { opacity: 0.55; cursor: default; }
-.btn--signal { background: var(--psy-signal); color: #fff; }
-.btn--signal:hover:not(:disabled) { filter: brightness(1.08); }
-.btn--primary { background: var(--psy-tan); color: var(--psy-bg); font-weight: 600; }
-.btn--primary:hover:not(:disabled) { filter: brightness(1.06); }
-.btn--ghost { background: transparent; border-color: var(--psy-line-strong); color: var(--psy-text-muted); }
-.btn--ghost:hover { color: var(--psy-text); }
-.btn--idle { background: transparent; border-color: var(--psy-line-strong); color: var(--psy-text-faint); }
+.intro-card > :last-child { margin-top: 22px; }
 
 /* ── Gate / empty ────────────────────────────────────────────────────────── */
 .empty-card { max-width: 520px; padding: 34px 30px; }
@@ -600,7 +559,7 @@ onMounted(async () => {
   border-radius: 2px;
 }
 .candidate-badge--unranked { color: var(--psy-text-faint); background: color-mix(in srgb, var(--psy-bg) 55%, transparent); }
-.candidate-badge--top { color: #fff; background: var(--psy-signal); font-weight: 600; }
+.candidate-badge--top { color: var(--psy-on-signal); background: var(--psy-signal-fill); font-weight: 600; }
 .candidate-badge--on  { color: var(--psy-bg); background: var(--psy-tan); font-weight: 600; }
 
 .candidate-rank {
@@ -631,7 +590,7 @@ onMounted(async () => {
   transition: border-color 0.12s, color 0.12s, background 0.12s;
 }
 .rank-btn:hover { border-color: var(--psy-tan); color: var(--psy-text); }
-.rank-btn--top { background: var(--psy-signal); border-color: var(--psy-signal); color: #fff; }
+.rank-btn--top { background: var(--psy-signal-fill); border-color: var(--psy-signal-fill); color: var(--psy-on-signal); }
 .rank-btn--on  { background: var(--psy-tan); border-color: var(--psy-tan); color: var(--psy-bg); }
 
 .ranking-submit {
@@ -654,8 +613,8 @@ onMounted(async () => {
   .ranking-head { flex-direction: column; }
   .ranking-scale { text-align: left; }
   .ranking-submit { align-items: stretch; }
-  .ranking-submit .btn { text-align: center; }
+  .submit-action { justify-content: center; }
   .reveal-block { flex-direction: column; align-items: flex-start; }
-  .result-actions .btn { flex: 1; text-align: center; }
+  .result-action { flex: 1; justify-content: center; }
 }
 </style>

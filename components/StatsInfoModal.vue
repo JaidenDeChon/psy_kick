@@ -2,7 +2,7 @@
   <DialogShell v-model:open="open" eyebrow="statistics_explained" title="What these numbers mean" width-class="w-[520px]">
     <div class="stats-explainer">
       <section>
-        <h3 class="label-mono" style="color: var(--psy-tan)">hit_rate</h3>
+        <h3 class="label-mono" style="color: var(--psy-tan-text)">hit_rate</h3>
         <p>How often you ranked the true target #1 out of 4 candidates. A completely random guesser would hit 25% of the time — the dashed line shows that baseline.</p>
         <div class="example-block">
           <span class="mono" style="font-size: 13px">3 hits / 12 sessions = 25.0%</span>
@@ -11,12 +11,12 @@
       </section>
 
       <section>
-        <h3 class="label-mono" style="color: var(--psy-tan)">n (sample size)</h3>
+        <h3 class="label-mono" style="color: var(--psy-tan-text)">n (sample size)</h3>
         <p>The number of judged sessions. A small <em>n</em> means your hit rate can fluctuate wildly by luck alone. ~30+ sessions are needed before the number carries any weight.</p>
       </section>
 
       <section>
-        <h3 class="label-mono" style="color: var(--psy-tan)">confidence interval</h3>
+        <h3 class="label-mono" style="color: var(--psy-tan-text)">confidence interval</h3>
         <p>The shaded band around your hit rate (Wilson 95%). At small <em>n</em> the band is wide on purpose — that's the honest picture. As you run more sessions it narrows.</p>
         <div class="example-block mono" style="font-size: 12px; color: var(--psy-text-muted)">
           n=5 → [ 4% – 67% ] &nbsp;·&nbsp; n=50 → [ 14% – 44% ]
@@ -24,7 +24,7 @@
       </section>
 
       <section>
-        <h3 class="label-mono" style="color: var(--psy-tan)">p-value</h3>
+        <h3 class="label-mono" style="color: var(--psy-tan-text)">p-value</h3>
         <p>The probability of getting at least your observed hits by pure luck — if you had no remote-viewing ability at all. A large p-value means luck can easily explain the result. It will stay large at small <em>n</em> — that is correct, not a flaw.</p>
         <div class="example-block mono" style="font-size: 12px; color: var(--psy-text-muted)">
           p = 1.00 at n=5 · still inconclusive. Keep going.
@@ -38,7 +38,7 @@
 
     <template #footer>
       <div class="stats-foot">
-        <UButton variant="ghost" @click="open = false">Close</UButton>
+        <UButton color="neutral" variant="ghost" @click="open = false">close</UButton>
       </div>
     </template>
   </DialogShell>

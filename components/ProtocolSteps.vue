@@ -257,7 +257,7 @@ const showStep = (n: number) => props.only === undefined || props.only === n
 
 .step-term {
   font-weight: 700;
-  color: var(--psy-tan);
+  color: var(--psy-tan-text);
 }
 
 /* ── Step 07 accordion ("what the numbers mean") ──────────────────────────── */

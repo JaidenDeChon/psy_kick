@@ -1,9 +1,6 @@
 <template>
   <section class="settings-screen">
-    <div class="settings-head">
-      <div class="screen-eyebrow">// account</div>
-      <h1 class="screen-title">my_profile</h1>
-    </div>
+    <ScreenHeader eyebrow="account" title="my_profile" />
 
     <div v-if="loading" class="loading">loading_</div>
 
@@ -19,7 +16,7 @@
 
         <div class="card-body">
           <div class="field">
-            <label class="micro" for="set-username">username</label>
+            <label class="psy-field-label" for="set-username">username</label>
             <input
               id="set-username"
               name="username"
@@ -36,16 +33,16 @@
           </div>
 
           <div v-if="email" class="field">
-            <label class="micro" for="set-email">email · private</label>
+            <label class="psy-field-label" for="set-email">email · private</label>
             <input id="set-email" class="input" type="email" :value="email" disabled>
           </div>
         </div>
 
         <div class="card-foot">
           <p v-if="nameMsg" class="msg" :class="nameOk ? 'msg--ok' : 'msg--err'">{{ nameMsg }}</p>
-          <button class="primary" type="submit" :disabled="savingName || !nameChanged">
-            {{ savingName ? '···' : 'update_username →' }}
-          </button>
+          <UButton class="settings-submit" type="submit" size="lg" :loading="savingName" :disabled="!nameChanged">
+            update_username →
+          </UButton>
         </div>
       </form>
 
@@ -62,7 +59,7 @@
 
         <div class="card-body">
           <div v-if="hasPassword" class="field">
-            <label class="micro" for="pw-current">current_password</label>
+            <label class="psy-field-label" for="pw-current">current_password</label>
             <input
               id="pw-current"
               name="current-password"
@@ -77,7 +74,7 @@
           </div>
 
           <div class="field">
-            <label class="micro" for="pw-new">new_password</label>
+            <label class="psy-field-label" for="pw-new">new_password</label>
             <input
               id="pw-new"
               name="new-password"
@@ -93,7 +90,7 @@
           </div>
 
           <div class="field">
-            <label class="micro" for="pw-confirm">confirm_password</label>
+            <label class="psy-field-label" for="pw-confirm">confirm_password</label>
             <input
               id="pw-confirm"
               name="new-password"
@@ -111,9 +108,9 @@
 
         <div class="card-foot">
           <p v-if="pwMsg" class="msg" :class="pwOk ? 'msg--ok' : 'msg--err'">{{ pwMsg }}</p>
-          <button class="primary" type="submit" :disabled="savingPw">
-            {{ savingPw ? '···' : (hasPassword ? 'update_password →' : 'set_password →') }}
-          </button>
+          <UButton class="settings-submit" type="submit" size="lg" :loading="savingPw">
+            {{ hasPassword ? 'update_password →' : 'set_password →' }}
+          </UButton>
         </div>
       </form>
     </div>
@@ -236,24 +233,6 @@ async function savePassword() {
   max-width: 760px;
 }
 
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
-}
-
 .loading {
   font-family: var(--psy-font-mono);
   color: var(--psy-text-faint);
@@ -303,16 +282,6 @@ async function savePassword() {
 
 .field { display: block; }
 
-.micro {
-  display: block;
-  font-family: var(--psy-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--psy-tan);
-  margin-bottom: 7px;
-}
-
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
@@ -351,26 +320,9 @@ async function savePassword() {
 .msg--ok { color: var(--psy-signal); }
 .msg--err { color: var(--psy-locked); }
 
-.primary {
-  background: var(--psy-signal);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  padding: 12px 20px;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.primary:hover:not(:disabled) { background: var(--psy-signal-400, var(--psy-signal)); }
-.primary:disabled { opacity: 0.5; cursor: default; }
-
 @media (max-width: 520px) {
   .card-foot { flex-direction: column; align-items: stretch; }
   .msg { margin-right: 0; }
-  .primary { width: 100%; }
+  .settings-submit { width: 100%; justify-content: center; }
 }
 </style>

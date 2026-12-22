@@ -55,9 +55,9 @@
         <div class="stats-header">
           <p class="label-mono" style="color: var(--psy-text-muted)">running_stats · vs_chance</p>
           <UButton
+            color="neutral"
             variant="ghost"
             size="xs"
-            style="font-family: var(--psy-font-mono); font-size: 11px; color: var(--psy-text-faint)"
             @click="showInfo = true"
           >
             ⓘ what these mean
@@ -83,7 +83,7 @@
             </div>
             <div class="stat-row">
               <span class="label-mono">baseline =</span>
-              <span class="mono" style="color: var(--psy-tan)">25%</span>
+              <span class="mono" style="color: var(--psy-tan-text)">25%</span>
             </div>
             <div class="stat-row">
               <span class="label-mono">95% ci =</span>
@@ -110,8 +110,6 @@
         <UButton
           v-if="justFinished"
           size="lg"
-          variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="finish"
         >
           finish →
@@ -121,7 +119,6 @@
           size="lg"
           variant="ghost"
           color="neutral"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="goHistory"
         >
           ← back to history

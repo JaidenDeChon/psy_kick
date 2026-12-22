@@ -3,10 +3,10 @@
     <!-- Mobile top bar — only shows below the sidebar breakpoint -->
     <header class="mobile-topbar">
       <NuxtLink to="/" class="topbar-logo">psy_kick<span class="blink-underscore">_</span></NuxtLink>
-      <button class="topbar-menu" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
+      <UButton color="neutral" variant="outline" size="lg" square class="topbar-menu" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
         <span v-if="!mobileOpen">≡</span>
         <span v-else>✕</span>
-      </button>
+      </UButton>
     </header>
 
     <!-- Drawer backdrop (mobile) -->
@@ -56,24 +56,27 @@
             <div class="footer-user-sub">{{ userSub }}</div>
           </div>
           <ClientOnly>
-            <button v-if="isPermanent" class="footer-signout" aria-label="sign out" title="sign_out" @click="onSignOut">⎋</button>
+            <UButton v-if="isPermanent" color="neutral" variant="outline" size="xs" square aria-label="sign out" title="sign_out" @click="onSignOut">⎋</UButton>
           </ClientOnly>
         </div>
 
         <ClientOnly>
-          <button v-if="isAnonymous" class="footer-auth" @click="authOpen = true">→ sign_in / sign_up</button>
-          <NuxtLink
+          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="md" block class="footer-btn" @click="authOpen = true">→ sign_in / sign_up</UButton>
+          <UButton
             v-else
             to="/settings"
-            class="footer-profile"
-            :class="{ 'footer-profile--active': route.path === '/settings' }"
-          >⚙ my_profile</NuxtLink>
+            color="neutral"
+            :variant="route.path === '/settings' ? 'subtle' : 'outline'"
+            size="md"
+            block
+            class="footer-btn"
+          >⚙ my_profile</UButton>
         </ClientOnly>
 
         <ClientOnly>
-          <button class="footer-theme" @click="toggleTheme">{{ themeLabel }}</button>
+          <UButton color="neutral" variant="outline" size="md" block class="footer-btn" @click="toggleTheme">{{ themeLabel }}</UButton>
           <template #fallback>
-            <button class="footer-theme">◐ dark</button>
+            <UButton color="neutral" variant="outline" size="md" block class="footer-btn">◐ dark</UButton>
           </template>
         </ClientOnly>
       </div>
@@ -316,7 +319,7 @@ onMounted(async () => {
   justify-content: center;
   font-family: var(--psy-font-mono);
   font-size: 12px;
-  color: var(--psy-tan);
+  color: var(--psy-tan-text);
 }
 
 .footer-user-meta { line-height: 1.3; flex: 1; min-width: 0; }
@@ -326,80 +329,17 @@ onMounted(async () => {
   color: var(--psy-text);
 }
 
+.footer-btn { justify-content: flex-start; }
+
 .footer-user-sub {
   font-family: var(--psy-font-mono);
   font-size: 10px;
   color: var(--psy-text-faint);
 }
 
-.footer-theme {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text-muted);
-  padding: 8px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-}
-
-.footer-theme:hover { color: var(--psy-text); }
-
 /* sign_in / sign_up — signal-outlined, shown only while anonymous */
-.footer-auth {
-  background: transparent;
-  border: 1px solid var(--psy-signal);
-  color: var(--psy-signal);
-  padding: 9px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-}
-
-.footer-auth:hover { background: var(--psy-signal-wash); }
 
 /* my_profile — neutral outline, shown only once signed in */
-.footer-profile {
-  display: block;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text-muted);
-  padding: 9px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-  text-decoration: none;
-}
-
-.footer-profile:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
-
-.footer-profile--active {
-  color: var(--psy-text-highlighted);
-  border-color: var(--psy-tan);
-}
-
-.footer-signout {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  color: var(--psy-text-muted);
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.footer-signout:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
 
 /* ── Main ───────────────────────────────────────────────────────────────── */
 .app-main {
@@ -422,18 +362,11 @@ onMounted(async () => {
 }
 
 .topbar-menu {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text);
   width: 38px;
   height: 38px;
+  justify-content: center;
   font-size: 18px;
   line-height: 1;
-  cursor: pointer;
-  border-radius: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .nav-backdrop { display: none; }
@@ -460,7 +393,7 @@ onMounted(async () => {
     display: block;
     position: fixed;
     inset: 54px 0 0 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgb(0 0 0 / 0.6);  /* same scrim as dialogs (bg-black/60) */
     z-index: 40;
   }
 

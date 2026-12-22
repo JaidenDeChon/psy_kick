@@ -1,6 +1,6 @@
 <template>
   <div class="capture-screen">
-    <!-- Header: reference, what to expect, save status + stepper -->
+    <!-- Header: reference, what to expect, save status + stage links -->
     <header class="capture-header">
       <div class="capture-header-main">
         <div class="ref-token capture-ref">{{ referenceNumber }}</div>
@@ -10,33 +10,40 @@
       </div>
       <div class="capture-header-side">
         <span class="save-status label-mono" :class="`save-status--${saveState}`" role="status">{{ saveLabel }}</span>
-        <div class="stage-stepper">
-          <span
+        <!-- Stage links (D1): the dot shows progress, the label names the card, a tap scrolls to it. -->
+        <nav class="stage-stepper" aria-label="worksheet stages">
+          <UButton
             v-for="(stage, i) in stages"
-            :key="i"
-            class="stage-dot"
+            :key="stage.key"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            class="stage-step"
             :class="{ active: currentStage === i, done: currentStage > i }"
-            :title="stage"
-          />
-        </div>
+            @click="goToStage(stage.key)"
+          >
+            <span class="stage-dot" aria-hidden="true" />
+            {{ stage.label }}
+          </UButton>
+        </nav>
       </div>
     </header>
 
     <!-- Capture cards — each grouping stands on its own; the separation does the
          work that section headings used to. Only genuine CRV terms are labelled. -->
     <div class="capture-cards">
-      <!-- Ideogram + gestalt -->
-      <section class="psy-card capture-card capture-card--signal">
+      <!-- Stage 1: ideogram + gestalt -->
+      <section id="stage-gestalt" class="psy-card capture-card capture-card--signal">
         <div class="ideogram-row">
           <div class="field-col">
-            <div class="field-label label-mono">ideogram_</div>
-            <p class="field-hint">Your first quick mark, made before you think about it.</p>
+            <div class="psy-field-label">ideogram_</div>
+            <p class="psy-field-hint">Your first quick mark, made before you think about it.</p>
             <SketchCanvas v-model="form.ideogram" size="small" :locked="false" />
           </div>
 
           <div class="field-col">
-            <div class="field-label label-mono">gestalt_</div>
-            <p class="field-hint">What kind of thing it feels like. Pick any that fit.</p>
+            <div class="psy-field-label">gestalt_</div>
+            <p class="psy-field-hint">What kind of thing it feels like. Pick any that fit.</p>
             <div class="tag-group">
               <button
                 v-for="tag in GESTALT_TAGS"
@@ -52,29 +59,45 @@
         </div>
       </section>
 
-      <!-- Sensory impressions -->
-      <section class="psy-card capture-card">
-        <p class="field-hint field-hint--lead">A word or two for each sense. Skip any that don't come.</p>
-        <div class="sensory-grid">
-          <div v-for="field in SENSORY_FIELDS" :key="field.key" class="sensory-field">
-            <label class="field-label label-mono">{{ field.label }}</label>
-            <UInput
-              v-model="form.sensory[field.key]"
-              :placeholder="field.placeholder"
-              size="sm"
-              variant="outline"
-              class="capture-input"
-              @input="scheduleSave"
-            />
-          </div>
-        </div>
+      <!-- Stage 2: sensory impressions — one sense at a time behind tabs (D2).
+           A dot on a tab marks a sense that already holds an answer. -->
+      <section id="stage-sensory" class="psy-card capture-card">
+        <div class="psy-field-label">senses_</div>
+        <p class="psy-field-hint">A word or two for each sense. Skip any that don't come.</p>
+        <UTabs
+          v-model="activeSense"
+          :items="senseTabs"
+          variant="link"
+          color="primary"
+          size="sm"
+          class="sense-tabs"
+          :ui="{ list: 'overflow-x-auto', trigger: 'font-[family-name:var(--psy-font-mono)] tracking-[0.06em]' }"
+        >
+          <template #trailing="{ item }">
+            <span v-if="form.sensory[String(item.value)]" class="sense-filled" aria-label="has an answer" />
+          </template>
+          <template #content="{ item }">
+            <div class="sense-panel">
+              <UInput
+                :id="`sense-${item.value}`"
+                :aria-label="String(item.value)"
+                v-model="form.sensory[String(item.value)]"
+                :placeholder="senseField(item.value).placeholder"
+                size="sm"
+                variant="outline"
+                class="capture-input sense-input"
+                @input="scheduleSave"
+              />
+            </div>
+          </template>
+        </UTabs>
       </section>
 
-      <!-- Dimensionals + sketch -->
-      <section class="psy-card capture-card">
+      <!-- Stage 3: dimensionals + sketch -->
+      <section id="stage-form" class="psy-card capture-card">
         <div class="field-block">
-          <div class="field-label label-mono">dimensional_</div>
-          <p class="field-hint">Size, shape and space. Pick any that fit.</p>
+          <div class="psy-field-label">dimensional_</div>
+          <p class="psy-field-hint">Size, shape and space. Pick any that fit.</p>
           <div class="tag-group">
             <button
               v-for="tag in DIMENSIONAL_TAGS"
@@ -89,36 +112,39 @@
         </div>
 
         <div class="field-block">
-          <div class="field-label label-mono">sketch_</div>
-          <p class="field-hint">Draw what you perceive: shapes, layout, where things sit.</p>
+          <div class="psy-field-label">sketch_</div>
+          <p class="psy-field-hint">Draw what you perceive: shapes, layout, where things sit.</p>
           <SketchCanvas v-model="form.sketch" size="normal" :locked="false" />
         </div>
       </section>
 
-      <!-- AOL — set aside, recorded separately -->
+      <!-- Set aside (D3): the AOL log and free notes share one quieter card -->
       <section class="psy-card capture-card">
-        <div class="field-label label-mono">aol_log · set_aside</div>
-        <p class="field-hint">Dump analytic guesses here to clear them from your mind. They are recorded separately.</p>
-        <UTextarea
-          v-model="aolText"
-          class="w-full capture-input capture-input--aside"
-          placeholder="lighthouse, mountain, machinery…"
-          :rows="3"
-          @input="scheduleSave"
-        />
-      </section>
+        <div class="field-block">
+          <label class="psy-field-label" for="capture-aol">aol_log · set_aside</label>
+          <p class="psy-field-hint">Dump analytic guesses here to clear them from your mind. They are recorded separately.</p>
+          <UTextarea
+            id="capture-aol"
+            v-model="aolText"
+            class="w-full capture-input capture-input--aside"
+            placeholder="lighthouse, mountain, machinery…"
+            :rows="3"
+            @input="scheduleSave"
+          />
+        </div>
 
-      <!-- Notes -->
-      <section class="psy-card capture-card">
-        <div class="field-label label-mono">notes_</div>
-        <p class="field-hint">Anything else worth keeping.</p>
-        <UTextarea
-          v-model="form.notes"
-          class="w-full capture-input"
-          placeholder="any other observations…"
-          :rows="3"
-          @input="scheduleSave"
-        />
+        <div class="field-block">
+          <label class="psy-field-label" for="capture-notes">notes_</label>
+          <p class="psy-field-hint">Anything else worth keeping.</p>
+          <UTextarea
+            id="capture-notes"
+            v-model="form.notes"
+            class="w-full capture-input"
+            placeholder="any other observations…"
+            :rows="3"
+            @input="scheduleSave"
+          />
+        </div>
       </section>
     </div>
 
@@ -129,16 +155,11 @@
         variant="ghost"
         color="neutral"
         :disabled="cancelling"
-        class="mono-action"
         @click="showCancelModal = true"
       >
         ✕ cancel_session
       </UButton>
-      <UButton
-        size="lg"
-        class="mono-action"
-        @click="showLockModal = true"
-      >
+      <UButton size="lg" @click="showLockModal = true">
         ▩ lock_session
       </UButton>
     </div>
@@ -166,15 +187,11 @@
 
       <template #footer>
         <div class="modal-footer-btns">
-          <UButton variant="ghost" :disabled="locking" @click="showLockModal = false">
+          <UButton color="neutral" variant="ghost" :disabled="locking" @click="showLockModal = false">
             cancel
           </UButton>
-          <UButton
-            :loading="locking"
-            color="error"
-            class="mono-action"
-            @click="lockAndJudge"
-          >
+          <!-- D5: locking finishes the session; it isn't destructive, so tan primary. -->
+          <UButton :loading="locking" @click="lockAndJudge">
             ▩ lock &amp; judge
           </UButton>
         </div>
@@ -196,21 +213,15 @@
 
       <template #footer>
         <div class="modal-footer-btns">
-          <UButton variant="ghost" :disabled="cancelling" @click="showCancelModal = false">
+          <UButton color="neutral" variant="ghost" :disabled="cancelling" @click="showCancelModal = false">
             keep_going
           </UButton>
-          <UButton
-            :loading="cancelling"
-            color="error"
-            class="mono-action"
-            @click="cancelSession"
-          >
+          <UButton :loading="cancelling" color="error" @click="cancelSession">
             ✕ discard
           </UButton>
         </div>
       </template>
     </DialogShell>
-
   </div>
 </template>
 
@@ -236,7 +247,17 @@ const saveLabel = computed(() => ({
   error: 'not_saved · retrying',
 })[saveState.value])
 const currentStage = ref(0)
-const stages = ['gestalt', 'sensory', 'form']
+const stages = [
+  { key: 'gestalt', label: 'gestalt' },
+  { key: 'sensory', label: 'sensory' },
+  { key: 'form', label: 'form' },
+]
+
+/** Scroll the worksheet to a stage's card (stage links in the header). */
+function goToStage(key: string) {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  document.getElementById(`stage-${key}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+}
 
 const GESTALT_TAGS = ['land', 'water', 'structure', 'motion', 'life', 'energy']
 const DIMENSIONAL_TAGS = ['tall', 'short', 'wide', 'narrow', 'open', 'enclosed', 'flat', 'deep', 'curved', 'angular']
@@ -248,6 +269,13 @@ const SENSORY_FIELDS = [
   { key: 'smell',   label: 'smell_',   placeholder: 'smoky, fresh, salty…' },
   { key: 'taste',   label: 'taste_',   placeholder: 'sweet, bitter, metallic…' },
 ]
+
+// Sensory tabs (D2): one sense's field at a time; tabs with an answer get a dot.
+const activeSense = ref('color')
+const senseTabs = SENSORY_FIELDS.map(f => ({ label: f.label, value: f.key }))
+function senseField(key: string | number | undefined) {
+  return SENSORY_FIELDS.find(f => f.key === key) ?? SENSORY_FIELDS[0]!
+}
 
 const form = reactive({
   gestalt_tags: [] as string[],
@@ -478,25 +506,36 @@ onMounted(async () => {
 
 .stage-stepper {
   display: flex;
-  gap: 8px;
+  gap: 2px;
   align-items: center;
 }
+
+/* Stage links: dot + label. Upcoming = hollow, current = signal, done = tan. */
+.stage-step {
+  gap: 6px;
+  font-size: 11px;
+  color: var(--psy-text-muted);
+}
+.stage-step.active { color: var(--psy-text-highlighted); }
 
 .stage-dot {
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: var(--psy-line);
-  transition: background 0.2s, box-shadow 0.2s;
+  border: 1px solid var(--psy-line-strong);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.stage-dot.active {
+.stage-step.active .stage-dot {
   background: var(--psy-signal);
+  border-color: var(--psy-signal);
   box-shadow: 0 0 10px var(--psy-signal-glow);
 }
 
-.stage-dot.done {
+.stage-step.done .stage-dot {
   background: var(--psy-tan);
+  border-color: var(--psy-tan);
 }
 
 /* ── Card system ──────────────────────────────────────────────────────────────
@@ -513,6 +552,7 @@ onMounted(async () => {
    .psy-card; here we only set the roomier padding this page wants. */
 .capture-card {
   padding: 28px 26px;
+  scroll-margin-top: 16px;   /* stage links land with a little air above the card */
 }
 
 /* The one signal moment on the page — start of capture gets the blue top rule.
@@ -532,23 +572,8 @@ onMounted(async () => {
   margin-top: 24px;
 }
 
-.field-label {
-  font-size: 10px;
-  color: var(--psy-text-muted);
-  margin-bottom: 6px;
-  display: block;
-}
-
-/* Persistent help under a label. Placeholders only show examples and vanish
-   on typing, so anything a viewer needs to know goes here instead. */
-.field-hint {
-  margin: -2px 0 10px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--psy-text-muted);
-}
-
-.field-hint--lead { margin: 0 0 16px; }
+/* Field labels and hints use the shared .psy-field-label / .psy-field-hint
+   (main.css), so every form in the app reads the same (D9). */
 
 /* Sensory inputs and the two text areas share one text size. Nuxt UI may put
    the class on its wrapper or on the field itself, so cover both. */
@@ -573,16 +598,22 @@ onMounted(async () => {
   flex-direction: column;
 }
 
-.sensory-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 16px;
+/* Sensory tabs (D2): six senses visible as tabs, one field at a time. */
+.sense-tabs { margin-top: 4px; }
+
+.sense-filled {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--psy-tan);
 }
 
-.sensory-field {
-  display: flex;
-  flex-direction: column;
+.sense-panel {
+  padding-top: 14px;
+  max-width: 420px;   /* a word or two: the field doesn't need the full card */
 }
+
+.sense-input { width: 100%; }
 
 .tag-group {
   display: flex;
@@ -624,12 +655,6 @@ onMounted(async () => {
   margin-top: 24px;
 }
 
-/* Mono action labels on Nuxt UI buttons (was repeated inline on each one). */
-.mono-action {
-  font-family: var(--psy-font-mono);
-  letter-spacing: 0.06em;
-}
-
 .dialog-stack {
   display: flex;
   flex-direction: column;
@@ -660,13 +685,7 @@ onMounted(async () => {
   width: 100%;
 }
 
-/* Field widths follow the content: one-word sensory answers need ~150px, so
-   three columns only where they fit; the ideogram pad needs the full width on
-   phones. */
-@media (max-width: 640px) {
-  .sensory-grid { grid-template-columns: 1fr 1fr; }
-}
-
+/* The ideogram pad needs the full width on phones. */
 @media (max-width: 540px) {
   .ideogram-row { grid-template-columns: 1fr; }
   .capture-header { flex-direction: column; gap: 10px; }

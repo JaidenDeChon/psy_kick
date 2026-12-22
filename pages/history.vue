@@ -1,11 +1,8 @@
 <template>
   <section class="history-screen">
     <!-- Header -->
-    <div class="history-top">
-      <div>
-        <div class="screen-eyebrow">// the_record</div>
-        <h1 class="screen-title">session history</h1>
-      </div>
+    <ScreenHeader eyebrow="the_record" title="session history">
+      <template #aside>
       <div class="history-filters">
         <button
           v-for="f in filters"
@@ -17,7 +14,8 @@
           {{ f.label }} · {{ f.count }}
         </button>
       </div>
-    </div>
+      </template>
+    </ScreenHeader>
 
     <div v-if="loading" class="empty-state">loading_</div>
 
@@ -51,7 +49,7 @@
         <span class="col-self">self</span>
         <span class="col-crowd">
           crowd · vs 25%
-          <button class="score-info" type="button" aria-label="what self and crowd mean" @click="showScoreInfo = true">ⓘ</button>
+          <UButton color="neutral" variant="link" size="xs" square class="score-info" aria-label="what self and crowd mean" @click="showScoreInfo = true">ⓘ</UButton>
         </span>
         <span class="col-pool">pool</span>
       </div>
@@ -190,32 +188,6 @@ onMounted(async () => {
   padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px);
 }
 
-.history-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
-}
-
 .history-filters {
   display: flex;
   gap: 8px;
@@ -295,17 +267,7 @@ onMounted(async () => {
 .col-crowd { text-align: right; }
 .col-pool { text-align: center; }
 
-.score-info {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  color: var(--psy-text-faint);
-  padding: 0 0 0 4px;
-  vertical-align: baseline;
-}
-.score-info:hover { color: var(--psy-tan); }
+.score-info { vertical-align: baseline; padding: 0 0 0 4px; }
 
 .session-row {
   display: grid;
@@ -334,7 +296,7 @@ onMounted(async () => {
 .crowd-rate {
   font-family: var(--psy-font-mono);
   font-size: 14px;
-  color: var(--psy-tan);
+  color: var(--psy-tan-text);
 }
 .crowd-pending {
   font-family: var(--psy-font-mono);
@@ -372,7 +334,7 @@ onMounted(async () => {
   color: var(--psy-text);
 }
 
-.ref-dash { color: var(--psy-tan); }
+.ref-dash { color: var(--psy-tan-text); }
 
 .row-date {
   font-size: 12px;

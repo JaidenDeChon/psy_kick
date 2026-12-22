@@ -1,12 +1,12 @@
 <template>
   <section class="protocol-screen">
-    <div class="screen-eyebrow">// new_session</div>
-    <h1 class="screen-title">Which protocol?</h1>
-    <p class="screen-lede">
-      Each protocol is a different discipline of remote viewing practice. This app is early in
-      development and only offers <span class="tan">Controlled Remote Viewing</span> (CRV), but
-      other methodologies are planned for the future.
-    </p>
+    <ScreenHeader eyebrow="new_session" title="Which protocol?">
+      <p class="screen-lede">
+        Each protocol is a different discipline of remote viewing practice. This app is early in
+        development and only offers <span class="tan">Controlled Remote Viewing</span> (CRV), but
+        other methodologies are planned for the future.
+      </p>
+    </ScreenHeader>
 
     <!-- Resume list — one banner per in-progress session -->
     <div v-if="activeSessions.length" class="resume-list">
@@ -19,16 +19,18 @@
           <span class="resume-ref">{{ session.reference_number }}</span>
         </div>
         <div class="resume-actions">
-          <button
-            class="cancel-button"
-            :disabled="cancellingId === session.id"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="lg"
+            :loading="cancellingId === session.id"
             @click="cancelSession(session)"
           >
             {{ cancellingId === session.id ? 'cancelling…' : 'cancel_session' }}
-          </button>
-          <button class="resume-button" @click="router.push(resumeUrl(session))">
+          </UButton>
+          <UButton size="lg" @click="router.push(resumeUrl(session))">
             resume_session →
-          </button>
+          </UButton>
         </div>
       </div>
       <p v-if="cancelError" class="card-error">{{ cancelError }}</p>
@@ -50,10 +52,12 @@
         </p>
         <div class="card-meta">7-stage blind loop · ~8 min</div>
         <div class="card-actions">
-          <button class="card-begin" :disabled="loading" @click="beginCRV">
+          <UButton class="card-action" size="lg" block :loading="loading" @click="beginCRV">
             {{ loading ? 'sealing target…' : 'begin viewing subject →' }}
-          </button>
-          <button class="card-help" @click="showHelp = true">how does this work?</button>
+          </UButton>
+          <UButton class="card-action" color="neutral" variant="outline" size="lg" block @click="showHelp = true">
+            how does this work?
+          </UButton>
         </div>
         <p v-if="errorMsg" class="card-error">{{ errorMsg }}</p>
       </div>
@@ -219,24 +223,6 @@ async function cancelSession(session: ActiveSession) {
   padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px);
 }
 
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 18px;
-}
-
-.screen-title {
-  font-size: clamp(34px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1.02;
-  color: var(--psy-text-highlighted);
-  margin: 0;
-}
-
 .screen-lede {
   margin: 18px 0 0;
   font-size: 16px;
@@ -245,7 +231,7 @@ async function cancelSession(session: ActiveSession) {
   max-width: 560px;
 }
 
-.tan { color: var(--psy-tan); }
+.tan { color: var(--psy-tan-text); }
 
 /* ── Resume list ────────────────────────────────────────────────────────── */
 .resume-list {
@@ -304,40 +290,6 @@ async function cancelSession(session: ActiveSession) {
   flex-wrap: wrap;
 }
 
-.resume-button {
-  background: var(--psy-signal);
-  color: #fff;
-  border: none;
-  padding: 12px 20px;
-  font-family: var(--psy-font-sans);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 2px;
-}
-
-.cancel-button {
-  background: transparent;
-  color: var(--psy-text-faint);
-  border: 1px solid var(--psy-line-strong);
-  padding: 12px 18px;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  border-radius: 2px;
-}
-
-.cancel-button:hover:not(:disabled) {
-  color: var(--psy-locked);
-  border-color: var(--psy-locked);
-}
-
-.cancel-button:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
 /* ── Protocol cards ─────────────────────────────────────────────────────── */
 .protocol-grid {
   display: grid;
@@ -379,7 +331,7 @@ async function cancelSession(session: ActiveSession) {
   color: var(--psy-text-faint);
 }
 
-.card-code--tan { color: var(--psy-tan); }
+.card-code--tan { color: var(--psy-tan-text); }
 
 .card-chip {
   font-family: var(--psy-font-mono);
@@ -437,42 +389,9 @@ async function cancelSession(session: ActiveSession) {
   margin-top: 18px;
 }
 
-.card-begin {
+.card-action {
   flex: 1 1 0;
   min-width: max-content;
-  background: var(--psy-tan);
-  color: var(--psy-bg);
-  border: none;
-  padding: 14px;
-  font-family: var(--psy-font-sans);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 2px;
-}
-
-.card-begin:disabled {
-  opacity: 0.7;
-  cursor: progress;
-}
-
-.card-help {
-  flex: 1 1 0;
-  min-width: max-content;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  padding: 14px;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: var(--psy-text-muted);
-  cursor: pointer;
-}
-
-.card-help:hover {
-  border-color: var(--psy-tan);
-  color: var(--psy-text);
 }
 
 .card-error {

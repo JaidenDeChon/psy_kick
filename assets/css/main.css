@@ -64,11 +64,12 @@
   --psy-signal-800: #003575;
   --psy-signal-900: #00204A;
 
-  /* ---- status */
-  --psy-locked:    #C2503A;
-  --psy-locked-fg: #E0795F;
-  --psy-hit:       #4FA86A;
-  --psy-miss:      #8A8068;
+  /* ---- status (light values; .dark overrides below). All text uses pass
+     WCAG AA 4.5:1 on --psy-bg, --psy-bg-base and --psy-bg-panel. */
+  --psy-locked:    #A8412D;
+  --psy-locked-fg: #A8412D;
+  --psy-hit:       #2C6F42;
+  --psy-miss:      var(--ui-text-dimmed);
 
   /* =========================================================================
      RADIUS
@@ -83,15 +84,16 @@
   --ui-bg-accented:      #E7DEC8;
   --ui-bg-inverted:      #1A1613;
   --ui-border:           #D2C7AC;
-  --ui-border-accented:  #BCAF8E;
+  --ui-border-accented:  #8F846B;   /* control borders (inputs, chips, outline buttons): 3:1 on bg/base/elevated; was #BCAF8E */
   --ui-border-inverted:  #1A1613;
   --ui-text:             #1A1613;
   --ui-text-muted:       #5A5142;
   --ui-text-toned:       #3F382D;
-  --ui-text-dimmed:      #8A8068;
+  --ui-text-dimmed:      #6B614F;   /* was #8A8068 (3.3:1 on cards); now 4.5:1+ on every surface */
   --ui-text-highlighted: #0E0C0B;
-  --ui-primary:          var(--ui-color-primary-500);
+  --ui-primary:          var(--ui-color-primary-600);   /* was 500; tan fills now pass 4.5:1 with paper/white text */
   --ui-secondary:        var(--psy-signal-600);
+  --ui-error:            var(--ui-color-error-600);     /* red-500 + white was 3.8:1 */
 
   /* ---- psy_kick semantic aliases */
   --psy-bg:         var(--ui-bg);
@@ -104,8 +106,11 @@
   --psy-text-muted:      var(--ui-text-muted);
   --psy-text-faint:      var(--ui-text-dimmed);
   --psy-text-highlighted:var(--ui-text-highlighted);  /* brightest read — headings, wordmark (flips per mode) */
-  --psy-tan:        var(--ui-primary);
-  --psy-signal:     var(--psy-signal-600);
+  --psy-tan:        var(--ui-primary);              /* fills, borders, rules */
+  --psy-tan-text:   var(--ui-color-primary-700);    /* tan as text: 5.4:1+ on every light surface */
+  --psy-signal:     var(--psy-signal-600);          /* signal text, rules, glow */
+  --psy-signal-fill:var(--psy-signal-600);          /* signal as a filled background */
+  --psy-on-signal:  #FFFFFF;                        /* text on --psy-signal-fill: 5.5:1 */
   --psy-signal-glow:rgba(0, 99, 219, 0.28);
   --psy-signal-wash:rgba(0, 123, 255, 0.08);
 
@@ -125,19 +130,24 @@
   --ui-bg-accented:      #2C2823;
   --ui-bg-inverted:      #ECE4D2;
   --ui-border:           #2C2823;
-  --ui-border-accented:  #3A352E;
+  --ui-border-accented:  #6B6458;   /* 3:1 on bg/base/elevated; was #3A352E */
   --ui-border-inverted:  #ECE4D2;
   --ui-text:             #ECE4D2;
   --ui-text-muted:       #B8AE99;
   --ui-text-toned:       #CFC4AE;
-  --ui-text-dimmed:      #766D5E;
+  --ui-text-dimmed:      #978E7C;   /* was #766D5E (2.9:1 on panel) */
   --ui-text-highlighted: #FFFFFF;
   --ui-primary:          var(--ui-color-primary-400);
   --ui-secondary:        var(--psy-signal-500);
 
   --psy-bg-base:    #131110;
   --psy-bg-inset:   #0E0C0B;
+  --psy-tan-text:   var(--ui-color-primary-400);
   --psy-signal:     var(--psy-signal-500);
+  --psy-signal-fill:var(--psy-signal-600);          /* white on signal-500 is 4.0:1, on 600 5.5:1 */
+  --psy-locked:     #E0795F;                        /* used as text: 6.3:1 on base */
+  --psy-locked-fg:  #E0795F;
+  --psy-hit:        #4FA86A;
   --psy-signal-glow:rgba(0, 123, 255, 0.55);
   --psy-signal-wash:rgba(0, 123, 255, 0.14);
 
@@ -192,6 +202,28 @@ body {
 /* Mono for data elements */
 .mono {
   font-family: var(--psy-font-mono);
+}
+
+/* Form field label — THE label for every form field in the app (decision D9).
+   11 px mono caps; 10 px read too small down a long form. New fields use this
+   class rather than a page-local label style. */
+.psy-field-label {
+  display: block;
+  font-family: var(--psy-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--psy-text-muted);
+  margin-bottom: 6px;
+}
+
+/* Persistent help under a field label. Placeholders only show examples. */
+.psy-field-hint {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--psy-text-muted);
 }
 
 /* Reference token — the coordinate display */

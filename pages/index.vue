@@ -10,7 +10,7 @@
     </p>
 
     <div class="hero-actions">
-      <button class="begin-button" @click="goToSessions">begin_session →</button>
+      <UButton color="secondary" size="xl" @click="goToSessions">begin_session →</UButton>
       <span v-if="lastSession" class="hero-last">
         last · <span class="ref">{{ refA }}<span class="ref-dash">—</span>{{ refB }}</span> ·
         <span :class="lastSession.hit ? 'last-hit' : 'last-miss'">{{ lastSession.hit ? 'hit' : 'miss' }}</span>
@@ -90,22 +90,6 @@ function goToSessions() {
   flex-wrap: wrap;
 }
 
-.begin-button {
-  background: var(--psy-signal);
-  color: #fff;
-  border: none;
-  padding: 16px 32px;
-  font-family: var(--psy-font-sans);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 2px;
-}
-
-.begin-button:hover {
-  background: var(--psy-signal-400, var(--psy-signal));
-}
-
 .hero-last {
   font-family: var(--psy-font-mono);
   font-size: 12px;
@@ -113,7 +97,7 @@ function goToSessions() {
   color: var(--psy-text-faint);
 }
 
-.hero-last .ref-dash { color: var(--psy-tan); }
+.hero-last .ref-dash { color: var(--psy-tan-text); }
 .hero-last .last-hit { color: var(--psy-hit); }
 .hero-last .last-miss { color: var(--psy-miss); }
 

@@ -2,7 +2,7 @@
   <DialogShell v-model:open="open" eyebrow="how_scoring_works" title="self vs crowd" width-class="w-[500px]">
     <div class="score-explainer">
       <section>
-        <h3 class="label-mono" style="color: var(--psy-tan)">self</h3>
+        <h3 class="label-mono" style="color: var(--psy-tan-text)">self</h3>
         <p>Your own blind ranking of the four candidates against your recorded perceptions. Your private calibration read — the one most exposed to wishful thinking, which is exactly why the crowd check exists.</p>
       </section>
 
@@ -23,7 +23,7 @@
 
     <template #footer>
       <div class="score-foot">
-        <UButton variant="ghost" @click="open = false">Close</UButton>
+        <UButton color="neutral" variant="ghost" @click="open = false">close</UButton>
       </div>
     </template>
   </DialogShell>

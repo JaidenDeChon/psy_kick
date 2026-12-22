@@ -84,7 +84,6 @@
         size="lg"
         :loading="submitting"
         :disabled="!allRanked || submitting"
-        style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
         @click="submitRanking"
       >
         submit_ranking →
@@ -252,7 +251,7 @@ onMounted(async () => {
 
 .tag-chip.selected {
   border-color: var(--psy-tan);
-  color: var(--psy-tan);
+  color: var(--psy-tan-text);
 }
 
 .candidates-grid {
@@ -324,8 +323,8 @@ onMounted(async () => {
 
 .rank-btn.active {
   border-color: var(--psy-tan);
-  background: rgba(154, 123, 58, 0.12);
-  color: var(--psy-tan);
+  background: color-mix(in srgb, var(--psy-tan) 20%, transparent);
+  color: var(--psy-tan-text);
 }
 
 .submit-row {

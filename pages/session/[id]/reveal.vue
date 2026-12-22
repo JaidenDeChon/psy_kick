@@ -30,7 +30,6 @@
         <div class="reveal-actions">
           <UButton
             size="lg"
-            style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
             @click="goResult"
           >
             view_score →
@@ -42,7 +41,7 @@
     <!-- Error state -->
     <div v-if="error" class="error-state">
       <p style="color: var(--psy-locked)">{{ error }}</p>
-      <UButton variant="ghost" @click="doReveal">retry</UButton>
+      <UButton color="neutral" variant="outline" @click="doReveal">retry</UButton>
     </div>
   </div>
 </template>
