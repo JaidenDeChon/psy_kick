@@ -369,7 +369,7 @@ body {
 
 /* Locked badge */
 .locked-badge {
-  color: var(--psy-locked);
+  color: var(--psy-locked-text);   /* red text always uses the one error-text colour */
   font-family: var(--psy-font-mono);
   font-weight: 600;
   letter-spacing: 0.08em;

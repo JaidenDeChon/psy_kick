@@ -3,13 +3,20 @@
     <!-- Header: reference, what to expect, save status + stage links -->
     <header class="capture-header">
       <div class="capture-header-main">
-        <div class="ref-token capture-ref">{{ referenceNumber }}</div>
+        <h1 class="ref-token capture-ref">
+          <span class="sr-only">Capture impressions for target </span>{{ referenceNumber }}
+        </h1>
         <p class="capture-lead">
           Every field is optional. Work top to bottom and note whatever comes to you. It saves as you go.
         </p>
       </div>
       <div class="capture-header-side">
-        <span class="save-status label-mono" :class="`save-status--${saveState}`" role="status">{{ saveLabel }}</span>
+        <!-- The one save status: always mounted and polite, so each change is
+             announced without interrupting typing (WCAG 4.1.3). -->
+        <p class="save-status" :class="`save-status--${saveState}`" role="status">
+          <span class="label-mono" :class="{ 'psy-cursor-blink': saveState === 'saving' }">{{ saveLabel }}</span>
+          <span v-if="saveState === 'refused'" class="save-status-msg">{{ saveMessage }}</span>
+        </p>
         <!-- Stage links (D1): the dot shows progress, the label names the card, a tap scrolls to it. -->
         <nav class="stage-stepper" aria-label="worksheet stages">
           <UButton
@@ -20,6 +27,7 @@
             size="xs"
             class="stage-step"
             :class="{ active: currentStage === i, done: currentStage > i }"
+            :aria-current="currentStage === i ? 'step' : undefined"
             @click="goToStage(stage.key)"
           >
             <span class="stage-dot" aria-hidden="true" />
@@ -29,22 +37,28 @@
       </div>
     </header>
 
-    <!-- Capture cards — each grouping stands on its own; the separation does the
-         work that section headings used to. Only genuine CRV terms are labelled. -->
+    <!-- Capture cards. Every label, hint and example comes from FIELDS /
+         SENSORY_FIELDS in the script, and each hint is tied to its field. -->
     <div class="capture-cards">
       <!-- Stage 1: ideogram + gestalt -->
       <section id="stage-gestalt" class="psy-card capture-card capture-card--signal">
         <div class="ideogram-row">
           <div class="field-col">
-            <div class="psy-field-label">ideogram_</div>
-            <p class="psy-field-hint">Your first quick mark, made before you think about it.</p>
-            <SketchCanvas v-model="form.ideogram" size="small" :locked="false" />
+            <div class="psy-field-label" aria-hidden="true">{{ FIELDS.ideogram.label }}</div>
+            <p :id="hintId('ideogram')" class="psy-field-hint">{{ FIELDS.ideogram.hint }}</p>
+            <SketchCanvas
+              v-model="form.ideogram"
+              size="small"
+              :locked="false"
+              :label="FIELDS.ideogram.name"
+              :describedby="hintId('ideogram')"
+            />
           </div>
 
           <div class="field-col">
-            <div class="psy-field-label">gestalt_</div>
-            <p class="psy-field-hint">What kind of thing it feels like. Pick any that fit.</p>
-            <div class="tag-group">
+            <div :id="labelId('gestalt')" class="psy-field-label">{{ FIELDS.gestalt.label }}</div>
+            <p :id="hintId('gestalt')" class="psy-field-hint">{{ FIELDS.gestalt.hint }}</p>
+            <div class="tag-group" role="group" :aria-labelledby="labelId('gestalt')" :aria-describedby="hintId('gestalt')">
               <button
                 v-for="tag in GESTALT_TAGS"
                 :key="tag"
@@ -64,8 +78,8 @@
       <!-- Stage 2: sensory impressions — one sense at a time behind tabs (D2).
            A dot on a tab marks a sense that already holds an answer. -->
       <section id="stage-sensory" class="psy-card capture-card">
-        <div class="psy-field-label">senses_</div>
-        <p class="psy-field-hint">A word or two for each sense. Skip any that don't come.</p>
+        <div class="psy-field-label" aria-hidden="true">{{ FIELDS.senses.label }}</div>
+        <p :id="hintId('senses')" class="psy-field-hint">{{ FIELDS.senses.hint }}</p>
         <UTabs
           v-model="activeSense"
           :items="senseTabs"
@@ -76,15 +90,19 @@
           :ui="{ list: 'overflow-x-auto', trigger: 'font-[family-name:var(--psy-font-mono)] tracking-[0.06em]' }"
         >
           <template #trailing="{ item }">
-            <span v-if="form.sensory[String(item.value)]" class="sense-filled" aria-label="has an answer" />
+            <span v-if="form.sensory[String(item.value)]" class="sense-filled">
+              <span class="sr-only">(has an answer)</span>
+            </span>
           </template>
           <template #content="{ item }">
             <div class="sense-panel">
+              <label class="sr-only" :for="`cap-sense-${item.value}`">{{ senseField(item.value).name }}</label>
               <UInput
-                :id="`sense-${item.value}`"
-                :aria-label="String(item.value)"
+                :id="`cap-sense-${item.value}`"
                 v-model="form.sensory[String(item.value)]"
-                :placeholder="senseField(item.value).placeholder"
+                :placeholder="senseField(item.value).example"
+                :maxlength="SENSORY_MAX"
+                :aria-describedby="hintId('senses')"
                 size="sm"
                 variant="outline"
                 class="capture-input sense-input"
@@ -98,9 +116,9 @@
       <!-- Stage 3: dimensionals + sketch -->
       <section id="stage-form" class="psy-card capture-card">
         <div class="field-block">
-          <div class="psy-field-label">dimensional_</div>
-          <p class="psy-field-hint">Size, shape and space. Pick any that fit.</p>
-          <div class="tag-group">
+          <div :id="labelId('dimensional')" class="psy-field-label">{{ FIELDS.dimensional.label }}</div>
+          <p :id="hintId('dimensional')" class="psy-field-hint">{{ FIELDS.dimensional.hint }}</p>
+          <div class="tag-group" role="group" :aria-labelledby="labelId('dimensional')" :aria-describedby="hintId('dimensional')">
             <button
               v-for="tag in DIMENSIONAL_TAGS"
               :key="tag"
@@ -116,35 +134,45 @@
         </div>
 
         <div class="field-block">
-          <div class="psy-field-label">sketch_</div>
-          <p class="psy-field-hint">Draw what you perceive: shapes, layout, where things sit.</p>
-          <SketchCanvas v-model="form.sketch" size="normal" :locked="false" />
+          <div class="psy-field-label" aria-hidden="true">{{ FIELDS.sketch.label }}</div>
+          <p :id="hintId('sketch')" class="psy-field-hint">{{ FIELDS.sketch.hint }}</p>
+          <SketchCanvas
+            v-model="form.sketch"
+            size="normal"
+            :locked="false"
+            :label="FIELDS.sketch.name"
+            :describedby="hintId('sketch')"
+          />
         </div>
       </section>
 
       <!-- Set aside (D3): the AOL log and free notes share one quieter card -->
       <section class="psy-card capture-card">
         <div class="field-block">
-          <label class="psy-field-label" for="capture-aol">aol_log · set_aside</label>
-          <p class="psy-field-hint">Dump analytic guesses here to clear them from your mind. They are recorded separately.</p>
+          <label class="psy-field-label" :for="fieldId('aol')">{{ FIELDS.aol.label }}</label>
+          <p :id="hintId('aol')" class="psy-field-hint">{{ FIELDS.aol.hint }}</p>
           <UTextarea
-            id="capture-aol"
+            :id="fieldId('aol')"
             v-model="aolText"
             class="w-full capture-input capture-input--aside"
-            placeholder="lighthouse, mountain, machinery…"
+            :placeholder="FIELDS.aol.example"
+            :maxlength="FIELDS.aol.maxlength"
+            :aria-describedby="hintId('aol')"
             :rows="3"
             @input="scheduleSave"
           />
         </div>
 
         <div class="field-block">
-          <label class="psy-field-label" for="capture-notes">notes_</label>
-          <p class="psy-field-hint">Anything else worth keeping.</p>
+          <label class="psy-field-label" :for="fieldId('notes')">{{ FIELDS.notes.label }}</label>
+          <p :id="hintId('notes')" class="psy-field-hint">{{ FIELDS.notes.hint }}</p>
           <UTextarea
-            id="capture-notes"
+            :id="fieldId('notes')"
             v-model="form.notes"
             class="w-full capture-input"
-            placeholder="any other observations…"
+            :placeholder="FIELDS.notes.example"
+            :maxlength="FIELDS.notes.maxlength"
+            :aria-describedby="hintId('notes')"
             :rows="3"
             @input="scheduleSave"
           />
@@ -164,7 +192,7 @@
         <span aria-hidden="true">✕ </span>cancel_session
       </UButton>
       <UButton size="lg" @click="showLockModal = true">
-        ▩ lock_session
+        <span aria-hidden="true">▩ </span>lock_session
       </UButton>
     </div>
 
@@ -187,6 +215,8 @@
             {{ fieldCount }} fields captured · sketch {{ hasSketch ? 'included' : 'empty' }}
           </p>
         </div>
+        <!-- Why locking stopped (a refused final save or a failed lock). -->
+        <p v-if="lockError" class="dialog-error" role="alert">{{ lockError }}</p>
       </div>
 
       <template #footer>
@@ -196,7 +226,7 @@
           </UButton>
           <!-- D5: locking finishes the session; it isn't destructive, so tan primary. -->
           <UButton :loading="locking" @click="lockAndJudge">
-            ▩ lock &amp; judge
+            <span aria-hidden="true">▩ </span>lock &amp; judge
           </UButton>
         </div>
       </template>
@@ -211,9 +241,12 @@
       :dismissible="!cancelling"
       :close-disabled="cancelling"
     >
-      <p class="dialog-copy">
-        This session and everything captured so far will be permanently discarded. The target is never revealed.
-      </p>
+      <div class="dialog-stack">
+        <p class="dialog-copy">
+          This session and everything captured so far will be permanently discarded. The target is never revealed.
+        </p>
+        <p v-if="cancelError" class="dialog-error" role="alert">{{ cancelError }}</p>
+      </div>
 
       <template #footer>
         <div class="modal-footer-btns">
@@ -221,7 +254,7 @@
             keep_going
           </UButton>
           <UButton :loading="cancelling" color="error" @click="cancelSession">
-            ✕ discard
+            <span aria-hidden="true">✕ </span>discard
           </UButton>
         </div>
       </template>
@@ -242,13 +275,19 @@ const showLockModal = ref(false)
 const showCancelModal = ref(false)
 const locking = ref(false)
 const cancelling = ref(false)
-// Autosave status shown in the header: idle (nothing typed yet), saving, saved, error.
-const saveState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+const lockError = ref('')
+const cancelError = ref('')
+// Autosave status shown in the header: idle (nothing typed yet), saving, saved,
+// error (network or server failure, retrying) or refused (the server rejected
+// the save; its message is shown and nothing retries until the next edit).
+const saveState = ref<'idle' | 'saving' | 'saved' | 'error' | 'refused'>('idle')
+const saveMessage = ref('')
 const saveLabel = computed(() => ({
   idle: 'saves_as_you_go',
   saving: 'saving_',
   saved: 'saved',
   error: 'not_saved · retrying',
+  refused: 'not_saved',
 })[saveState.value])
 const currentStage = ref(0)
 const stages = [
@@ -267,13 +306,46 @@ usePageTitle('Capture impressions')
 
 const GESTALT_TAGS = ['land', 'water', 'structure', 'motion', 'life', 'energy']
 const DIMENSIONAL_TAGS = ['tall', 'short', 'wide', 'narrow', 'open', 'enclosed', 'flat', 'deep', 'curved', 'angular']
+
+// ── Field definitions ─────────────────────────────────────────────────────────
+// The one place each worksheet field's label, accessible name, hint and example
+// is written; the template only reads from here. Character limits mirror
+// server/utils/validation.ts (LIMITS), and the server re-checks them.
+const FIELDS = {
+  ideogram:    { label: 'ideogram_',    name: 'Ideogram',    hint: 'Your first quick mark, made before you think about it.' },
+  gestalt:     { label: 'gestalt_',     name: 'Gestalt',     hint: 'What kind of thing it feels like. Pick any that fit.' },
+  senses:      { label: 'senses_',      name: 'Senses',      hint: "A word or two for each sense. Skip any that don't come." },
+  dimensional: { label: 'dimensional_', name: 'Dimensional', hint: 'Size, shape and space. Pick any that fit.' },
+  sketch:      { label: 'sketch_',      name: 'Sketch',      hint: 'Draw what you perceive: shapes, layout, where things sit.' },
+  aol: {
+    label: 'aol_log · set_aside',
+    name: 'AOL log',
+    hint: 'Dump analytic guesses here to clear them from your mind. They are recorded separately.',
+    example: 'lighthouse, mountain, machinery…',
+    maxlength: 5000,
+  },
+  notes: {
+    label: 'notes_',
+    name: 'Notes',
+    hint: 'Anything else worth keeping.',
+    example: 'any other observations…',
+    maxlength: 5000,
+  },
+} as const
+type FieldKey = keyof typeof FIELDS
+const fieldId = (key: FieldKey) => `cap-${key}`
+const labelId = (key: FieldKey) => `cap-${key}-label`
+const hintId = (key: FieldKey) => `cap-${key}-hint`
+
+// The six senses share the senses_ hint; each has its own label and example.
+const SENSORY_MAX = 200
 const SENSORY_FIELDS = [
-  { key: 'color',   label: 'color_',   placeholder: 'what color impression?' },
-  { key: 'texture', label: 'texture_', placeholder: 'rough, smooth, soft…' },
-  { key: 'temp',    label: 'temp_',    placeholder: 'hot, cold, cool…' },
-  { key: 'sound',   label: 'sound_',   placeholder: 'loud, silent, hum…' },
-  { key: 'smell',   label: 'smell_',   placeholder: 'smoky, fresh, salty…' },
-  { key: 'taste',   label: 'taste_',   placeholder: 'sweet, bitter, metallic…' },
+  { key: 'color',   label: 'color_',   name: 'Color',       example: 'what color impression?' },
+  { key: 'texture', label: 'texture_', name: 'Texture',     example: 'rough, smooth, soft…' },
+  { key: 'temp',    label: 'temp_',    name: 'Temperature', example: 'hot, cold, cool…' },
+  { key: 'sound',   label: 'sound_',   name: 'Sound',       example: 'loud, silent, hum…' },
+  { key: 'smell',   label: 'smell_',   name: 'Smell',       example: 'smoky, fresh, salty…' },
+  { key: 'taste',   label: 'taste_',   name: 'Taste',       example: 'sweet, bitter, metallic…' },
 ]
 
 // Sensory tabs (D2): one sense's field at a time; tabs with an answer get a dot.
@@ -329,8 +401,20 @@ function scheduleSave() {
   saveTimer = setTimeout(save, 1500)
 }
 
-/** retry: on failure, try again in 5 s (off for the final save before lock or leaving). */
-async function save(retry = true) {
+/** The server's own message when it refuses a request (4xx), or null. */
+function refusal(e: unknown): string | null {
+  const err = e as { statusCode?: number, status?: number, data?: { message?: string } }
+  const status = err.statusCode ?? err.status
+  if (status && status >= 400 && status < 500) return err.data?.message ?? 'The server refused this save.'
+  return null
+}
+
+/**
+ * Save the worksheet. A network or server failure retries in 5 s (when
+ * `retry`); a refusal from the server doesn't retry, and its message shows in
+ * the header. Returns null on success, or why it failed (locking stops on it).
+ */
+async function save(retry = true): Promise<string | null> {
   saveState.value = 'saving'
   try {
     await apiFetch(`/api/session/${sessionId}/impressions`, {
@@ -350,14 +434,22 @@ async function save(retry = true) {
       },
     })
     saveState.value = 'saved'
+    saveMessage.value = ''
+    return null
   }
-  catch {
-    // Non-fatal: say so in the header and try again shortly.
+  catch (e: unknown) {
+    const refused = refusal(e)
+    if (refused) {
+      saveState.value = 'refused'
+      saveMessage.value = refused
+      return refused
+    }
     saveState.value = 'error'
     if (retry) {
       if (saveTimer) clearTimeout(saveTimer)
       saveTimer = setTimeout(save, 5000)
     }
+    return 'Your latest changes could not be saved. Check your connection and try again.'
   }
 }
 
@@ -367,41 +459,50 @@ watch([() => form.sketch, () => form.ideogram], scheduleSave, { deep: true })
 // ── Lock + judge ─────────────────────────────────────────────────────────────
 async function lockAndJudge() {
   locking.value = true
+  lockError.value = ''
   try {
-    // Final save first
+    // Final save first. If it fails, stop: locking would seal a session whose
+    // last edits were never stored. The reason shows in this dialog.
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
-    await save(false)
+    const saveError = await save(false)
+    if (saveError) {
+      lockError.value = saveError
+      return
+    }
 
     await apiFetch(`/api/session/${sessionId}/lock`, { method: 'POST' })
+    showLockModal.value = false
     await router.push(`/session/${sessionId}/judge`)
   }
   catch (e: unknown) {
-    const msg = (e as { data?: { message?: string } }).data?.message ?? 'Lock failed'
-    alert(msg)
+    lockError.value = (e as { data?: { message?: string } }).data?.message ?? 'Lock failed. Try again.'
   }
   finally {
     locking.value = false
-    showLockModal.value = false
   }
 }
 
 // ── Cancel + discard ────────────────────────────────────────────────────────────
 async function cancelSession() {
   cancelling.value = true
+  cancelError.value = ''
   try {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
     await apiFetch(`/api/session/${sessionId}/cancel`, { method: 'POST' })
+    showCancelModal.value = false
     await router.push('/sessions')
   }
   catch (e: unknown) {
-    const msg = (e as { data?: { message?: string } }).data?.message ?? 'Cancel failed'
-    alert(msg)
+    cancelError.value = (e as { data?: { message?: string } }).data?.message ?? 'Cancel failed. Try again.'
   }
   finally {
     cancelling.value = false
-    showCancelModal.value = false
   }
 }
+
+// A reopened dialog starts without the last error.
+watch(showLockModal, (open) => { if (open) lockError.value = '' })
+watch(showCancelModal, (open) => { if (open) cancelError.value = '' })
 
 // ── Warn on refresh / tab close (not SPA navigation) ──────────────────────────
 function handleBeforeUnload(e: BeforeUnloadEvent) {
@@ -477,6 +578,7 @@ onMounted(async () => {
 .capture-header-main { min-width: 0; }
 
 .capture-ref {
+  margin: 0;
   font-size: 18px;
   color: var(--psy-signal);
 }
@@ -500,14 +602,20 @@ onMounted(async () => {
 
 /* Autosave status — always present so "saved" is visible, not just "saving". */
 .save-status {
+  margin: 0;
+  max-width: 32ch;
   font-size: 10px;
+  text-align: right;
   color: var(--psy-text-faint);
 }
-.save-status--saving { animation: psy-blink 1s step-end infinite; }
-.save-status--error { color: var(--psy-locked-fg); }
-
-@media (prefers-reduced-motion: reduce) {
-  .save-status--saving { animation: none; }
+/* Save failures use the one error-text colour (standard §2). */
+.save-status--error,
+.save-status--refused { color: var(--psy-locked-text); }
+.save-status-msg {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .stage-stepper {
@@ -608,6 +716,8 @@ onMounted(async () => {
 .sense-tabs { margin-top: 4px; }
 
 .sense-filled {
+  display: inline-block;
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -676,7 +786,14 @@ onMounted(async () => {
 
 .dialog-ref {
   font-size: 16px;
-  color: var(--psy-signal);
+  color: var(--psy-text-highlighted);
+}
+
+.dialog-error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--psy-locked-text);
 }
 
 .dialog-meta {
