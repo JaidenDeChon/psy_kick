@@ -1,0 +1,31 @@
+{
+  "before_url": "https://psy-kick.me",
+  "after_url": "https://deploy-preview-{pr}--psy-kick.netlify.app",
+  "wait_for": ["deploy/netlify"],
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 },
+    { "name": "phone", "width": 390, "height": 844, "mobile": true }
+  ],
+  "themes": [
+    { "name": "light", "color_scheme": "light", "local_storage": { "nuxt-color-mode": "light" } },
+    { "name": "dark", "color_scheme": "dark", "local_storage": { "nuxt-color-mode": "dark" } }
+  ],
+  "wait_ms": 1200,
+  "auth": {
+    "login_path": "/",
+    "open_selector": ".footer-auth",
+    "email_selector": "#auth-identity",
+    "password_selector": "#auth-password",
+    "submit_selector": "form button.primary[type=submit]"
+  },
+  "routes": [
+    { "name": "Home", "path": "/" },
+    { "name": "Sign-in dialog", "path": "/", "actions": [{ "click": ".footer-auth" }, { "wait_for": "#auth-identity" }] },
+    { "name": "Leaderboard", "path": "/leaderboard" },
+    { "name": "Sessions", "path": "/sessions", "auth": true },
+    { "name": "History", "path": "/history", "auth": true },
+    { "name": "Stats", "path": "/stats", "auth": true },
+    { "name": "Review others", "path": "/review_others", "auth": true },
+    { "name": "Settings", "path": "/settings", "auth": true }
+  ]
+}
