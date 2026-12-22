@@ -90,7 +90,8 @@ Database CHECK constraints (migration 008) are a looser backstop: sketch/ideogra
 ### 5.1 Accounts
 - Visitors get an anonymous Supabase account on first API use; upgrading (email + password, or Google link) keeps the same uid.
 - Social features need a cloud + verified account (`isCloudVerified` / `public.is_cloud_verified`, which must agree).
-- **Must:** usernames match `^[A-Za-z0-9_]{3,20}$`, are unique case-insensitively, and are set only through `auth/reserve-username`, `profile/username` or `profile/ensure`.
+- **Must:** guests (anonymous accounts) never hold a chosen username. A guest's profile gets a generated placeholder (`generateHandle()`) that is never shown. Sign-up only checks availability (`auth/username-available`) and carries the chosen name in the sign-up's user metadata; `profile/ensure` claims it once the email is confirmed, and only while the handle is still a placeholder. If someone else confirmed the name first, the placeholder stays and the user picks another in settings.
+- **Must:** usernames match `^[A-Za-z0-9_]{3,20}$`, are unique case-insensitively, and are written only by `profile/ensure` and `profile/username` (signed-up accounts only).
 - **Must:** username → email resolution happens only on the server (`email_by_identity`, service role). No route returns another user's email.
 
 ### 5.2 Sign-in

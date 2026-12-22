@@ -2,7 +2,7 @@
 
 Full review of the app, the Supabase project (`psy_kick`), and the GitHub repository, against [the security standard](../security-standard.md) written alongside it. Format follows the PR-audit protocol's summary (JaidenDeChon/PR-audits-and-workflows).
 
-**Verdict: 4 blockers and 10 should-fix items found; 14 are fixed in this PR (code, migration 008, dependency upgrade). 5 items need the owner's settings or decision.**
+**Verdict: 4 blockers and 10 should-fix items found; 14 are fixed in this PR (code, migration 008, dependency upgrade), plus guest usernames. 5 items need the owner's settings or decision.**
 
 ## How it was tested
 
@@ -34,7 +34,8 @@ Full review of the app, the Supabase project (`psy_kick`), and the GitHub reposi
 | 17 | Should fix | GitHub settings: no ruleset or branch protection on `main`, private vulnerability reporting off; secret scanning and Dependabot alerts couldn't be read (not visible to this integration) | repo settings | **Open: owner only (§8)** |
 | 18 | Should fix | Supabase Auth: leaked-password protection off, too few MFA options (advisor); redirect allow-list not visible from here | Supabase dashboard | **Open: owner only (§9)** |
 | 19 | Consider | `public.rls_auto_enable()` (made by the dashboard, not a migration) is executable by `anon`/`authenticated`. It is an event-trigger function, so calling it over RPC errors, but it should be closed | Supabase | **Open: owner's call** |
-| 20 | Consider | Anyone can claim usernames from an anonymous account (`reserve-username`), and 84 of 90 accounts are anonymous. Following someone shows you their hits and misses without their consent | product | **Open: product decision** |
+| 20 | Consider | Anyone could claim a username from an anonymous account (`reserve-username`), and 82 of 88 profiles are anonymous | `server/api/auth/reserve-username.post.ts` | Fixed (owner's decision, Dec 22): guests can't hold a chosen username. Sign-up checks availability, and the name is claimed only after the email is confirmed. Existing data: all 82 guest profiles have generated placeholders and none holds a chosen name, so nothing is released |
+| 22 | Consider | Following someone shows you their hits and misses without their consent | product | **Open: product decision** |
 | 21 | Consider | Password minimum is 6 in Supabase, the UI and `profile/password`; the standard asks for 8 | Supabase + UI | **Open: owner's call** |
 
 Held up under attack (no change needed): cross-user reads and writes between two accounts, the leaderboard and crowd views, `review_queue` and `email_by_identity` (service-role only), perception writes after lock, the private `targets` bucket (no storage policies, signed URLs only), username→email privacy, enumeration-safe reset, token verification with `auth.getUser()`, no `v-html` with user data, no secrets in the repo or its history (`.env.example` holds only Supabase's public local-demo keys).
