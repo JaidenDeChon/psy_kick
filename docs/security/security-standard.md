@@ -136,6 +136,7 @@ Set in `nuxt.config.ts` `routeRules`:
 - **Must:** workflows declare `permissions:` at the top (read-only by default), check out with `persist-credentials: false`, never use `pull_request_target` with PR code, and pass untrusted event text through `env:`.
 - **Must:** third-party actions are pinned to a full commit SHA; first-party `actions/*` may use a major tag.
 - **Should:** `bun audit` shows no critical or high advisory in packages that run in production (the server bundle and the browser). Dev-only tooling advisories are fixed in the next dependency PR.
+- **Must:** a PR that changes anything on screen, security fixes included, carries a before and an after screenshot of each change, committed under `docs/<area>/audits/screenshots/<date>/` as `<what>-before.png` and `<what>-after.png` and listed in the PR description. A change that can't be pictured (a limit, a hidden state, motion) gets a row that says why and what it would take to capture it.
 - **Must (settings, owner only):** a ruleset on `main` requiring a PR and the `build` and `db-security` checks, blocking force-pushes and deletion; secret scanning with push protection; Dependabot alerts and security updates; private vulnerability reporting (`SECURITY.md` points to it).
 
 ## 9. Supabase project settings (owner only)
@@ -148,3 +149,4 @@ Set in `nuxt.config.ts` `routeRules`:
 
 ### Change log
 - 2026-12-22 v1: written with the full audit (`docs/security/audits/2026-12-22-full-audit.md`).
+- 2026-12-22 v1.1: §8 requires before and after screenshots for every on-screen change.
