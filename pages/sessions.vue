@@ -19,7 +19,9 @@
           <span class="resume-ref">{{ session.reference_number }}</span>
         </div>
         <div class="resume-actions">
+          <!-- A self-scored session can't be discarded (server rule, see security standard §3.3) -->
           <button
+            v-if="session.status !== 'judged'"
             class="cancel-button"
             :disabled="cancellingId === session.id"
             @click="cancelSession(session)"

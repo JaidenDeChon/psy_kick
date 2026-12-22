@@ -1,5 +1,7 @@
 import { getServerUser, requireCloudVerified } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
+import { internalError, validate } from '../../utils/http'
+import { escapeLike, parseUsername, parseUuid } from '../../utils/validation'
 
 /**
  * Follow / unfollow another operator. Both parties must be cloud + verified
@@ -16,12 +18,17 @@ export default defineEventHandler(async (event) => {
 
   // Resolve the followee — by explicit id or by username.
   let followeeId: string | undefined = body?.followee_id
+    ? validate(() => parseUuid(body.followee_id, 'followee_id'))
+    : undefined
   if (!followeeId && body?.username) {
+    // Case-insensitive exact match: validate the format, then escape _ and % so
+    // ILIKE can't be used as a wildcard search over everyone's usernames.
+    const username = validate(() => parseUsername(body.username))
     const { data } = await db
       .from('profiles')
       .select('id')
-      .ilike('handle', body.username)
-      .single()
+      .ilike('handle', escapeLike(username))
+      .maybeSingle()
     followeeId = data?.id
   }
   if (!followeeId) throw createError({ statusCode: 404, message: 'User not found' })
@@ -39,7 +46,7 @@ export default defineEventHandler(async (event) => {
   const { error } = await db
     .from('follows')
     .upsert({ follower_id: user.id, followee_id: followeeId }, { onConflict: 'follower_id,followee_id' })
-  if (error) throw createError({ statusCode: 500, message: `Failed to follow: ${error.message}` })
+  if (error) internalError('network/follow', error)
 
   return { following: true }
 })

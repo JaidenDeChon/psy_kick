@@ -1,5 +1,6 @@
 import { getServerUser, isCloudVerified } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
+import { internalError } from '../../utils/http'
 
 /**
  * How many sessions are currently awaiting this judge — drives the nav badge and
@@ -12,7 +13,7 @@ export default defineEventHandler(async (event) => {
 
   const db = useServiceRoleClient()
   const { data, error } = await db.rpc('review_queue', { judge: user.id })
-  if (error) throw createError({ statusCode: 500, message: `Failed to load queue: ${error.message}` })
+  if (error) internalError('review/queue', error)
 
   return { count: (data ?? []).length, eligible: true }
 })

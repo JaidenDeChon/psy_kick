@@ -1,9 +1,11 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { internalError, validate } from '../../../utils/http'
+import { parseRanking, parseUuid } from '../../../utils/validation'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   const { data: session } = await db
@@ -18,17 +20,6 @@ export default defineEventHandler(async (event) => {
   if (session.judged_at) throw createError({ statusCode: 409, message: 'Session already judged' })
 
   const body = await readBody(event)
-  // ranking: { [candidate_id]: rank }
-  const ranking: Record<string, number> = body.ranking
-
-  if (!ranking || typeof ranking !== 'object') {
-    throw createError({ statusCode: 400, message: 'ranking must be an object mapping candidate_id → rank' })
-  }
-
-  const ranks = Object.values(ranking)
-  if (ranks.length !== 4 || !ranks.includes(1) || !ranks.includes(2) || !ranks.includes(3) || !ranks.includes(4)) {
-    throw createError({ statusCode: 400, message: 'Must rank all 4 candidates 1–4 with no ties' })
-  }
 
   // Get candidates to find which is the target
   const { data: candidates } = await db
@@ -36,7 +27,12 @@ export default defineEventHandler(async (event) => {
     .select('id, is_target')
     .eq('session_id', sessionId)
 
-  if (!candidates) throw createError({ statusCode: 500, message: 'Failed to load candidates' })
+  if (!candidates || candidates.length !== 4) internalError('session/judge', 'candidate data incomplete')
+
+  // ranking: { [candidate_id]: rank } — exactly THIS session's four candidates,
+  // ranks 1–4 once each. Unchecked ids used to reach the judged_rank update below,
+  // which runs as the service role, so any user could overwrite any session's ranks.
+  const ranking = validate(() => parseRanking(body?.ranking, candidates.map(c => c.id)))
 
   const targetCandidate = candidates.find((c) => c.is_target)
   if (!targetCandidate) throw createError({ statusCode: 500, message: 'Target candidate not found' })
@@ -51,18 +47,27 @@ export default defineEventHandler(async (event) => {
     ranking,
     hit,
   })
-  if (jErr) throw createError({ statusCode: 500, message: `Failed to save judgement: ${jErr.message}` })
+  if (jErr) {
+    if (jErr.code === '23505') throw createError({ statusCode: 409, message: 'Session already judged' })
+    internalError('session/judge', jErr)
+  }
 
-  // Update candidate ranks
+  // Update candidate ranks (scoped to this session as a second guard)
   for (const [candidateId, rank] of Object.entries(ranking)) {
-    await db.from('session_candidates').update({ judged_rank: rank }).eq('id', candidateId)
+    const { error } = await db
+      .from('session_candidates')
+      .update({ judged_rank: rank })
+      .eq('id', candidateId)
+      .eq('session_id', sessionId)
+    if (error) internalError('session/judge', error)
   }
 
   // Mark session judged
-  await db
+  const { error: sErr } = await db
     .from('sessions')
     .update({ judged_at: new Date().toISOString(), status: 'judged' })
     .eq('id', sessionId)
+  if (sErr) internalError('session/judge', sErr)
 
   return {
     hit,

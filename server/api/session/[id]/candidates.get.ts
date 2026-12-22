@@ -1,12 +1,14 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { validate } from '../../../utils/http'
+import { parseUuid } from '../../../utils/validation'
 import { getSignedImageUrl } from '../../../utils/images'
 
 const SIGNED_URL_EXPIRY = 300 // 5 minutes — enough time to rank
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   const { data: session } = await db
