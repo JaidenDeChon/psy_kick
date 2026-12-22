@@ -17,5 +17,29 @@ export default defineAppConfig({
         color: 'primary',
       },
     },
+    // Motion (D8, standard §5): movement takes --psy-dur-motion (300 ms),
+    // colour changes and fades take --psy-dur-fade (100 ms).
+    modal: {
+      variants: {
+        transition: {
+          true: {
+            overlay: 'data-[state=open]:animate-[fade-in_100ms_ease-out] data-[state=closed]:animate-[fade-out_100ms_ease-in]',
+            content: 'data-[state=open]:animate-[scale-in_300ms_ease-out] data-[state=closed]:animate-[scale-out_300ms_ease-in]',
+          },
+        },
+      },
+    },
+    tabs: {
+      slots: {
+        indicator: 'duration-(--psy-dur-motion)',
+      },
+    },
+    switch: {
+      slots: {
+        base: 'duration-(--psy-dur-fade)',
+        thumb: 'duration-(--psy-dur-motion)',
+        icon: 'duration-(--psy-dur-fade)',
+      },
+    },
   },
 })

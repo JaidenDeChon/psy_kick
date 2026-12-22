@@ -361,7 +361,7 @@ onUnmounted(() => {
   background: transparent;
   color: var(--psy-text-muted);
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
+  transition: color var(--psy-dur-fade), border-color var(--psy-dur-fade);
   padding: 0;
 }
 

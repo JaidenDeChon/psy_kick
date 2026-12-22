@@ -119,7 +119,7 @@ onMounted(async () => {
 }
 
 .ref-flare {
-  transition: transform 0.4s ease, opacity 0.4s ease;
+  transition: transform var(--psy-dur-motion) ease, opacity var(--psy-dur-motion) ease;
 }
 
 .ref-flare.flaring {
@@ -164,7 +164,7 @@ onMounted(async () => {
 
 /* Transitions */
 .ref-exit-leave-active {
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition: opacity var(--psy-dur-motion) ease, transform var(--psy-dur-motion) ease;
 }
 .ref-exit-leave-to {
   opacity: 0;
@@ -172,7 +172,7 @@ onMounted(async () => {
 }
 
 .image-reveal-enter-active {
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition: opacity var(--psy-dur-motion) ease, transform var(--psy-dur-motion) ease;
 }
 .image-reveal-enter-from {
   opacity: 0;
@@ -181,7 +181,7 @@ onMounted(async () => {
 
 @media (prefers-reduced-motion: reduce) {
   .ref-flare.flaring { transform: none; filter: none; }
-  .ref-exit-leave-active, .image-reveal-enter-active { transition: opacity 0.3s ease; }
+  .ref-exit-leave-active, .image-reveal-enter-active { transition: opacity var(--psy-dur-fade) ease; }
   .image-reveal-enter-from { transform: none; }
 }
 </style>

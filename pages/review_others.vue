@@ -527,7 +527,7 @@ onMounted(async () => {
   background: var(--psy-bg-base);
   border-radius: 2px;
   overflow: hidden;
-  transition: border-color 0.14s, box-shadow 0.14s;
+  transition: border-color var(--psy-dur-fade), box-shadow var(--psy-dur-fade);
 }
 .candidate--ranked { border-color: var(--psy-line-strong); }
 .candidate--top { border-color: var(--psy-signal); box-shadow: inset 0 0 0 1px var(--psy-signal); }
@@ -587,7 +587,7 @@ onMounted(async () => {
   color: var(--psy-text-muted);
   border-radius: 2px;
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  transition: border-color var(--psy-dur-fade), color var(--psy-dur-fade), background var(--psy-dur-fade);
 }
 .rank-btn:hover { border-color: var(--psy-tan); color: var(--psy-text); }
 .rank-btn--top { background: var(--psy-signal-fill); border-color: var(--psy-signal-fill); color: var(--psy-on-signal); }

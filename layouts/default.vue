@@ -237,7 +237,7 @@ onMounted(async () => {
   color: var(--psy-text-muted);
   text-decoration: none;
   border-radius: 2px;
-  transition: background 0.1s, color 0.1s;
+  transition: background var(--psy-dur-fade), color var(--psy-dur-fade);
 }
 
 .sidebar-link:hover {
@@ -406,7 +406,7 @@ onMounted(async () => {
     width: 270px;
     max-width: 84vw;
     transform: translateX(-100%);
-    transition: transform 0.18s ease;
+    transition: transform var(--psy-dur-motion) ease;
     z-index: 50;
   }
 

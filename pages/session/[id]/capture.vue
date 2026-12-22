@@ -524,7 +524,7 @@ onMounted(async () => {
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--psy-line-strong);
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  transition: background var(--psy-dur-fade), border-color var(--psy-dur-fade), box-shadow var(--psy-dur-fade);
 }
 
 .stage-step.active .stage-dot {
@@ -631,7 +631,7 @@ onMounted(async () => {
   background: transparent;
   color: var(--psy-text-muted);
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s;
+  transition: border-color var(--psy-dur-fade), color var(--psy-dur-fade);
 }
 
 .tag-chip:hover {

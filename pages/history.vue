@@ -278,7 +278,7 @@ onMounted(async () => {
   border-bottom: 1px solid var(--psy-line);
   text-decoration: none;
   color: inherit;
-  transition: background 0.12s;
+  transition: background var(--psy-dur-fade);
 }
 
 .col-pool {

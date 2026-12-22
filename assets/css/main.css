@@ -10,6 +10,12 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/* Tailwind transition utilities without an explicit duration (Nuxt UI's
+   transition-colors on buttons and inputs) use the fade speed (D8). */
+@theme {
+  --default-transition-duration: 100ms;
+}
+
 :root {
   /* ---- type ------------------------------------------------------------- */
   --psy-font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
@@ -119,6 +125,13 @@
   --psy-radius-lg: 4px;
   --psy-shadow-sm: 0 1px 2px rgba(40, 30, 15, 0.08);
   --psy-shadow-md: 0 6px 22px rgba(40, 30, 15, 0.12);
+
+  /* Motion (decision D8, standard §5). Two speeds for screen UI:
+     --psy-dur-motion for anything that moves or resizes an element,
+     --psy-dur-fade for colour changes, fades and anything that doesn't move.
+     The how-to illustration loops keep their own timing. */
+  --psy-dur-motion: 300ms;
+  --psy-dur-fade:   100ms;
 }
 
 /* =============================================================================

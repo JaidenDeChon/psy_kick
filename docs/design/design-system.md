@@ -33,7 +33,7 @@ All values live in `assets/css/main.css`. `app.config.ts` maps Nuxt UI's `primar
 | Manila (brand) | `--ui-color-primary-{50…950}` | 11 | Nuxt UI `primary` |
 | Warm gray | `--ui-color-neutral-{50…950}` | 11 | Nuxt UI `neutral` |
 | Signal blue | `--psy-signal-{50…900}` | 10 | bespoke; never mapped to `primary` |
-| Status | `--psy-locked`, `--psy-locked-fg`, `--psy-hit`, `--psy-miss` | – | single values, see status map |
+| Status | `--psy-locked`, `--psy-locked-fg`, `--psy-hit`, `--psy-miss` | – | light and dark values, see status map |
 
 ### Semantic tokens
 
@@ -44,15 +44,18 @@ All values live in `assets/css/main.css`. `app.config.ts` maps Nuxt UI's `primar
 | `--psy-bg-panel` (= `--ui-bg-accented`) | `#E7DEC8` | `#2C2823` | raised panels, active nav row, chips on hover |
 | `--psy-bg-inset` | `#FBF7EC` | `#0E0C0B` | field and canvas wells |
 | `--psy-line` (= `--ui-border`) | `#D2C7AC` | `#2C2823` | hairlines, card borders |
-| `--psy-line-strong` (= `--ui-border-accented`) | `#BCAF8E` | `#3A352E` | control borders (inputs, ghost buttons, chips) |
+| `--psy-line-strong` (= `--ui-border-accented`) | `#8F846B` | `#6B6458` | control borders (inputs, outline buttons, hollow dots): 3:1 on bg, base and elevated |
 | `--psy-text` (= `--ui-text`) | `#1A1613` | `#ECE4D2` | body text |
 | `--psy-text-highlighted` | `#0E0C0B` | `#FFFFFF` | headings, selected state text |
 | `--psy-text-muted` | `#5A5142` | `#B8AE99` | secondary text, help text, field labels |
-| `--psy-text-faint` (= `--ui-text-dimmed`) | `#8A8068` | `#766D5E` | decorative labels only (eyebrows, counters); not for text a user must read |
-| `--psy-tan` (= `--ui-primary`) | primary-500 `#9A7B3A` | primary-400 `#CDA463` | brand accent, primary action, selected/active marks |
-| `--psy-signal` | signal-600 `#0063DB` | signal-500 `#007BFF` | the perception moment (see principles) |
+| `--psy-text-faint` (= `--ui-text-dimmed`) | `#6B614F` | `#978E7C` | quiet labels (eyebrows, counters, placeholders); 4.5:1 on every surface |
+| `--psy-tan` (= `--ui-primary`) | primary-600 `#84692F` | primary-400 `#CDA463` | brand accent as a fill, border or rule; primary action fill |
+| `--psy-tan-text` | primary-700 `#6A5326` | primary-400 `#CDA463` | tan used as text |
+| `--psy-signal` | signal-600 `#0063DB` | signal-500 `#007BFF` | the perception moment as text, rule or glow (see principles) |
+| `--psy-signal-fill` | signal-600 `#0063DB` | signal-600 `#0063DB` | signal as a filled background |
+| `--psy-on-signal` | `#FFFFFF` | `#FFFFFF` | text on `--psy-signal-fill` |
 | `--psy-signal-glow`, `--psy-signal-wash` | 28% / 8% | 55% / 14% | glow and tint of signal; only via `.psy-glow`, `.psy-glow-text` or as a hover wash |
-| `--psy-on-signal` *(new, see D7)* | `#FFFFFF` | `#FFFFFF` | text on a signal fill |
+| `--ui-error` (Nuxt UI `error`) | red-600 | red-400 (Nuxt UI default) | the confirm button of a destructive dialog |
 
 ### Status map
 
@@ -60,16 +63,38 @@ Defined once; a screen never picks its own colour for these states.
 
 | State | Token | Use |
 |---|---|---|
-| Hit | `--psy-hit` (`.hit-badge`) | correct target, correct crowd read |
-| Miss | `--psy-miss` (`.miss-badge`) | incorrect read |
-| Locked / irreversible / error | `--psy-locked` (fill, rule), `--psy-locked-fg` (text) | locked sessions, irreversible-action warnings, error messages |
+| Hit | `--psy-hit` light `#2C6F42`, dark `#4FA86A` (`.hit-badge`) | correct target, correct crowd read |
+| Miss | `--psy-miss` = `--psy-text-faint` (`.miss-badge`) | incorrect read |
+| Locked / irreversible / error | `--psy-locked`, `--psy-locked-fg`: light `#A8412D`, dark `#E0795F` | locked sessions, irreversible-action warnings, error messages |
 | Unranked / empty | `--psy-text-faint` + `--psy-line-strong` | empty counters and badges |
 
 ### Rules
 
 - **Selected state** (chips, rank buttons, toggles): `--psy-tan` border plus a 1 px inset ring, a 20% tan wash (`color-mix(in srgb, var(--psy-tan) 20%, transparent)`), and `--psy-text-highlighted` text at weight 600. Don't rely on a text-colour change alone.
-- **Filled tan with paper text** (`background: var(--psy-tan); color: var(--psy-bg)`) is 3.5:1 in light mode. Use it only for large or bold labels until the accessibility work settles the light `--psy-tan` value (see audit).
-- **Overlays:** one scrim, `bg-black/60 backdrop-blur-sm` (dialogs). The mobile nav scrim (`rgba(0,0,0,.5)`) should move to the same value. Don't add a third.
+- **Tan as text uses `--psy-tan-text`**, never `--psy-tan` (which is tuned for fills). Signal as a fill uses `--psy-signal-fill` with `--psy-on-signal` text.
+- **Overlays:** one scrim, `bg-black/60 backdrop-blur-sm` (dialogs and the mobile nav). Don't add a second.
+
+### Contrast (decision D7)
+
+Every text pair meets WCAG AA (4.5:1) and every control border meets 3:1, in light and dark, on the surfaces they sit on. Checked 2026-12-22 with the WCAG formula; ratios below are the worst surface each token is used on.
+
+| Pair | Light | Dark |
+|---|---|---|
+| `--psy-text` / `-highlighted` / `-toned` on any surface | ≥ 8.6 | ≥ 8.5 |
+| `--psy-text-muted` on any surface | 5.8 (panel) | 6.7 (panel) |
+| `--psy-text-faint` on any surface | 4.55 (panel) | 4.51 (panel) |
+| `--psy-tan-text` on any surface | 5.45 (panel) | 6.3 (panel) |
+| `--psy-signal` text on bg / base | 4.64 (base) | 4.73 (base) |
+| `--psy-hit` text on bg / base / panel | 4.53 (panel) | 4.98 (panel) |
+| `--psy-locked(-fg)` text on bg / base / panel | 4.53 (panel) | 4.93 (panel) |
+| Primary button: white on `--psy-tan` (light), ink on tan (dark) | 5.19 | 8.44 |
+| Paper text on `--psy-tan` fill (badges, rank buttons) | 4.61 | 8.44 |
+| `--psy-on-signal` on `--psy-signal-fill` | 5.52 | 5.52 |
+| Nuxt UI `secondary` solid: white on signal-600 (light), ink on signal-500 (dark) | 5.52 | 4.90 |
+| Error button: white on red-600 (light), ink on red-400 (dark) | 4.77 | 6.76 |
+| `--psy-line-strong` control border vs bg / base / elevated | 3.02 (elevated) | 3.02 (elevated) |
+
+Known limits: signal text is not for `--psy-bg-panel` (4.1:1 light, 3.7:1 dark); hairlines (`--psy-line`) and disabled or "coming soon" content are decorative and exempt; text laid over target images (candidate labels) isn't covered by tokens.
 - **Tints** use `color-mix()` on a token, never a literal `rgba()` of a brand colour.
 
 ## 3. Typography
@@ -85,8 +110,9 @@ Families load through `@nuxt/fonts` (`nuxt.config.ts`): **Lato** 300/400/700/900
 | Body | sans | 14px / 1.65 | 400 | 0 | sentence | `.card-body` |
 | Lead (form intro) | sans | 13px / 1.55 | 400 | 0 | sentence | `.capture-lead` |
 | Help text | sans | 12px / 1.5 | 400 | 0 | sentence | `.field-hint` |
-| Field label / micro-label | mono | 10px | 500 | 0.18em | upper, snake_ with trailing `_` | `.label-mono`, `.field-label` |
-| Action | mono | 13px (lg buttons 14px) | 400–600 | 0.06em | snake_case | `UButton` + `.mono-action` |
+| Field label | mono | 11px | 500 | 0.16em | upper, snake_ with trailing `_` | `.psy-field-label` (every form field, D9) |
+| Micro-label (non-field) | mono | 10px | 500 | 0.18em | upper | `.label-mono` |
+| Action | mono | Nuxt UI size scale | 500 | 0.06em | snake_case | `UButton` (set in `app.config.ts`, D4) |
 | Data / reference | mono | 16–18px (hero 36px) | 600 | 0.14em | – | `.ref-token` |
 | Chip | mono | 11px | 400 (600 selected) | 0.06em | lower | `.tag-chip` |
 
@@ -149,16 +175,21 @@ Write `var(--psy-radius)` rather than a literal `2px` in new code; the 41 litera
 
 Add a layer here before using a new z-index. Borders: 1 px hairlines; 2 px top rule marks a card's tone (signal, hit, neutral); dashed = empty or placeholder.
 
-## 6. Motion
+## 6. Motion (decision D8)
 
-| Token (proposed, D8) | Value | Use |
+Two speeds for everything on screen. Pick by one question: does something move?
+
+| Token | Value | Use |
 |---|---|---|
-| fast | 120 ms | hover, colour and border changes |
-| base | 200 ms | stage dots, small state changes, drawer (today 180 ms) |
-| slow | 300–450 ms | reveal transitions |
-| illustration | free | the `illustrations/crv/*Loop` components |
+| `--psy-dur-motion` | 300 ms | anything that moves or resizes an element: the mobile drawer, dialog scale-in, the tab indicator, the switch thumb, the reveal flare, exit and image entrance |
+| `--psy-dur-fade` | 100 ms | anything that doesn't move: colour, border, background, shadow and opacity changes, fades and crossfades, dialog overlays, hover states |
+| illustration | free | the `illustrations/crv/*Loop` how-to animations keep their own timing |
 
-Easing: `ease` for UI, linear/`step-end` for the blinking cursor. Every looping or blinking animation stops under `prefers-reduced-motion: reduce`.
+- Use the tokens (`transition: border-color var(--psy-dur-fade)`; in Tailwind `duration-(--psy-dur-motion)`), never a number.
+- Tailwind's `--default-transition-duration` is 100 ms, so Nuxt UI's `transition-colors` follows the fade speed. Nuxt UI parts that move (modal, tabs, switch) are set to the tokens in `app.config.ts`.
+- A transition that both moves and fades (a scale with opacity) takes the motion speed for both properties.
+- Looping indicators are not transitions: the blinking cursor (`psy-blink`, 1.15 s `step-end`) and the save-status blink stay as they are.
+- Easing: `ease` for UI. Every looping or blinking animation stops under `prefers-reduced-motion: reduce`; the reveal falls back to a fade at the fade speed.
 
 ## 7. Iconography
 
@@ -174,11 +205,27 @@ There is no icon library in feature code. The system uses **Unicode glyphs** as 
 
 | Component | Allowed | Default | Notes |
 |---|---|---|---|
-| `UButton` | `color`: `primary`, `neutral`, `error`; `variant`: `solid`, `outline`, `ghost`; `size`: `xs`, `md`, `lg` | `color="primary"` (app.config) | Mono label via `.mono-action` until D5 moves it into `app.config.ts`. One solid primary per view. `error` only for the confirm button of a destructive dialog. |
-| `UInput` | `size="sm"`/`md`, `variant="outline"` | – | Label above (`.field-label`), help text under the label, placeholder only for examples. |
+| `UButton` | `color`: `primary`, `neutral`, `secondary`, `error`; `variant`: `solid`, `outline`, `ghost`, `subtle`, `link`; `size`: `xs`–`xl` | `color="primary"`; mono label, 0.06em tracking and the 2 px radius come from `app.config.ts` | See button rules below. |
+| `UInput` | `size="sm"`/`md`, `variant="outline"` | – | Label above (`.psy-field-label`), help text under the label (`.psy-field-hint`), placeholder only for examples. |
+| `UTabs` | `variant="link"`, `size="sm"` | – | Switching between sibling fields of one group (the worksheet's senses). |
 | `UTextarea` | `rows` 3–5 | – | Same as `UInput`. |
 | `UModal` | only through `DialogShell` | – | – |
 | `USwitch` | settings toggles | – | – |
+
+### Button rules (decision D4)
+
+Every action is a `UButton`; there are no hand-built button classes. `app.config.ts` sets the mono label, tracking and radius once, so call sites only pick colour, variant and size.
+
+| Role | Colour / variant | Examples |
+|---|---|---|
+| Main action of a view (one per view) | `primary` / `solid` | begin viewing subject, lock_session, lock & judge, submit_ranking, resume_session, save buttons |
+| Entry call to action of a flow (signal moment) | `secondary` / `solid` | home begin_session, begin_review |
+| Secondary action | `neutral` / `outline` | how does this work?, back to network, cancel_and_start_new, sidebar buttons |
+| Dismiss, escape, quiet action | `neutral` / `ghost` (or `link` inline) | cancel, keep_going, ✕ cancel_session, ⓘ what these mean |
+| Confirm a destructive action | `error` / `solid`, only inside `DialogShell` | ✕ discard |
+| Signal outline | `secondary` / `outline` | sidebar sign_in / sign_up |
+
+Sizes: `xl` for full-width form submits and the home hero, `lg` for page and dialog actions, `md` for the sidebar, `sm`/`xs` for icon and inline buttons. Busy states use `:loading`, not swapped label text. Custom controls that aren't actions keep their own markup: selection chips (`.tag-chip`), rank pickers, filter toggles, sketch tools, the auth tabs and inline text links.
 
 ### Composites
 
@@ -189,18 +236,17 @@ There is no icon library in feature code. The system uses **Unicode glyphs** as 
 | `ProtocolSteps`, `HowThisWorksDialog`, `ScoreInfoDialog`, `StatsInfoModal` | explainers | – |
 | `RateBar` | hit-rate bar | – |
 | `AuthDialog` | sign in / up / reset | predates `DialogShell`; copies its chrome (audit A10) |
+| `ScreenHeader` | eyebrow + title (+ optional lede slot and `#aside` slot) on list/tool screens | used by sessions, settings, history, leaderboard, stats, review_others (D6) |
 
 ### Shared classes (in `main.css`)
 
-`.psy-card` (default card), `.psy-panel` (raised panel), `.label-mono`, `.mono`, `.ref-token`, `.signal-top`, `.signal-text`, `.hit-badge`, `.miss-badge`, `.locked-badge`, `.psy-glow`, `.psy-glow-text`.
+`.psy-card` (default card), `.psy-panel` (raised panel), `.psy-field-label` (every form field label, D9), `.psy-field-hint` (help under a label), `.label-mono`, `.mono`, `.ref-token`, `.signal-top`, `.signal-text`, `.hit-badge`, `.miss-badge`, `.locked-badge`, `.psy-glow`, `.psy-glow-text`.
 
 ### Patterns that should be shared but aren't yet
 
 | Pattern | Copies today | Proposal |
 |---|---|---|
-| Screen header (eyebrow + title) | 6 pages | `ScreenHeader` component (D6) |
-| Text field (`.field` + `.micro` + `.input`) | settings, AuthDialog, auth/reset | use `UInput` with the field pattern below |
-| Primary button (`.primary`, `.btn--primary`, `.card-begin`, `.begin-button`, `.resume-button`) | 7 | `UButton` (D4) |
+| Text input (`.input`, hand-built `<input>`) | settings, AuthDialog, auth/reset | `UInput` with the field pattern (labels are already shared) |
 | Tag chip (`.tag-chip`) | capture, judge | `TagChip` or a global class |
 | Rank buttons (`.rank-btn`) | judge, review_others | one `RankPicker` |
 
@@ -210,10 +256,11 @@ psy_kick's main form is the impressions worksheet (`pages/session/[id]/capture.v
 
 1. **Say what kind of form it is up front.** One lead line under the title: whether fields are required, what order to work in, and how saving works.
 2. **Group by task, one group per card**, in the order the user works (for CRV: gestalt → sensory → dimensional/sketch → set-aside). Separation by cards and spacing does the work of headings.
-3. **Labels above fields**, mono micro-label style. **Help text under the label**, sans 12 px muted, for every term a newcomer may not know. **Placeholders are examples only**, never the only instruction, and differ per field.
+3. **Labels above fields, always `.psy-field-label`** (11 px mono caps, muted; decision D9). This is the rule for every future field too: no page-local label styles. **Help text under the label** (`.psy-field-hint`, sans 12 px muted) for every term a newcomer may not know. **Placeholders are examples only**, never the only instruction, and differ per field.
 4. **Field width follows the expected answer.** One-word answers get ~150 px+ columns: three per row on desktop, two under 640 px, never narrower than the placeholder. Free text and drawing pads take the full card width.
 5. **Optional is the default.** Don't mark optional fields one by one; say it once in the lead. If a field ever becomes required, mark that one field.
-6. **Progressive disclosure for the long tail.** Fields most sessions leave empty sit behind a quiet "+ more" toggle, opened automatically when they hold a value (D2).
+6. **Condense sibling fields with tabs, not by hiding them.** When a group has many short sibling fields (the six senses), show every sibling as a tab and one field at a time (`UTabs`, link variant). A tab whose field holds an answer carries a tan dot, so nothing filled is out of sight (D2).
+6b. **Name the stages.** A multi-stage form's progress indicator labels each stage, and a tap scrolls to it (D1).
 7. **Autosave is visible.** The header always shows the save state: `saves_as_you_go` → `saving_` → `saved`, and `not_saved · retrying` on failure. Never a status that only appears while saving.
 8. **Selection chips** are toggles with the selected style in section 2; their order is fixed and alphabetical only when there's no natural order.
 9. **One primary action at the end**, right-aligned; the escape action (`✕ cancel_session`) is a neutral ghost on the left. Irreversible steps confirm in `DialogShell` with tone `warn`.
@@ -229,16 +276,16 @@ psy_kick's main form is the impressions worksheet (`pages/session/[id]/capture.v
 
 ## Decisions
 
-Open questions for Jaiden. Each has a recommendation; nothing here is applied yet.
+Jaiden decided these on 2026-12-21. All nine are applied in PR #3.
 
-| # | Question | Options | Recommendation |
+| # | Question | Decision | Where it lives |
 |---|---|---|---|
-| D1 | Should the worksheet's stage dots carry labels? Today three unlabeled dots guess the stage from what's filled in. | a) keep dots; b) label them `gestalt · sensory · form` and let a click scroll to the card; c) drop them | **b.** Gives the cards names without bringing back the per-card headings removed in PR #1. |
-| D2 | Collapse the less-used senses? | a) all six visible; b) color, texture, temp, sound visible, `+ smell, taste` toggle (auto-open when filled) | **b.** Cuts the densest card by a third. Which four stay visible is your call; if your sessions use smell or taste often, swap them in. |
-| D3 | Merge the two free-text cards (`aol_log` and `notes_`)? | a) keep two cards; b) one "set aside" card with both fields; c) b, with notes behind `+ notes` | **b.** Two short optional text areas in two full cards add a screen of scrolling. |
-| D4 | One button system | a) `UButton` everywhere (move the 7 hand-built primary buttons and `.btn` family over); b) a global `.psy-btn` class set | **a.** Nuxt UI is already installed and themed; one place to change. |
-| D5 | Lock action colour | a) tan primary trigger and tan confirm; b) red (`--psy-locked`) for both, as the dead CSS intended | **a.** Locking finishes the session; it isn't destructive. Keep the `irreversible` warn tone in the dialog. Today the trigger is tan and the confirm is red. |
-| D6 | Share the screen header | a) `ScreenHeader` component; b) global `.screen-eyebrow`/`.screen-title` classes | **b** first (zero markup change), a later if it grows props. |
-| D7 | Text on signal fills (`#fff` ×9) | add `--psy-on-signal` token | **Yes.** Mechanical. |
-| D8 | Motion tokens | add `--psy-dur-fast/base/slow` (120/200/300 ms) and snap the 20 durations in use | **Yes.** |
-| D9 | Field label size | keep 10 px mono, or 11 px for labels on form fields only | **11 px on form fields.** 10 px uppercase with 0.18em tracking is hard to scan in a long form; eyebrows can stay 10 px. |
+| D1 | Stage dots on the worksheet | **Labelled.** `gestalt · sensory · form`, each a link that scrolls to its card. | `capture.vue` header, §9 rule 6b |
+| D2 | The six senses | **Tabs.** All six visible as tabs, one field at a time; a tab with an answer shows a tan dot. (Neither "all six fields" nor hiding smell/taste.) | `capture.vue`, §9 rule 6 |
+| D3 | AOL log and notes | **One set-aside card** with both fields. | `capture.vue` |
+| D4 | Button system | **`UButton` everywhere**, configured in `app.config.ts` to follow the button rules. | §8 button rules |
+| D5 | Lock action colour | **Tan** for the trigger and the confirm; light tan darkened to primary-600 so the fill passes AA. | `main.css`, `capture.vue` |
+| D6 | Screen header | **One `ScreenHeader` component** on all six list/tool screens. | `components/ScreenHeader.vue` |
+| D7 | Contrast | **`--psy-on-signal`, and AA for every colour pair in both themes**, fixed through tokens. | §2 contrast table |
+| D8 | Motion tokens | **Two speeds:** about 300 ms for motion that moves an element, about 100 ms for colour changes, fades and anything that doesn't move. Screens only; the how-to illustrations keep their timing. | `--psy-dur-motion`, `--psy-dur-fade`, §6 |
+| D9 | Field label size | **11 px**, one shared class, the rule for all future fields. | `.psy-field-label`, §9 rule 3 |

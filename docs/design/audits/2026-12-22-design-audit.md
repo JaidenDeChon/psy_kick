@@ -6,34 +6,36 @@ Audit of psy_kick against [`../design-system.md`](../design-system.md), read at 
 
 The token layer is in good shape: one CSS file, full light/dark parity, Nuxt UI themed through it, very few raw colours. What drifts is the **component layer**: the app has five ways to draw a primary button, three copies of the text-field pattern, two different rank pickers for the same task, and 83 inline styles. The worksheet itself was dense mainly because it gave a newcomer no orientation (no lead, no help text, labels only), squeezed six inputs into three columns on phones, and hid whether anything was saved.
 
-Fixed in this PR (worksheet): orientation line, help text under every CRV term, a visible save state with retry, a clearer selected chip, responsive field widths, distinct placeholders, and inline styles moved to classes. Nine decisions are open in the standard (D1–D9).
+Fixed in this PR (worksheet): orientation line, help text under every CRV term, a visible save state with retry, a clearer selected chip, responsive field widths, distinct placeholders, and inline styles moved to classes.
+
+Jaiden decided all nine open questions on 2026-12-21, and this PR applies them: labelled stage links (D1), the senses as tabs (D2), one set-aside card (D3), `UButton` everywhere through `app.config.ts` (D4), a tan lock action (D5), a shared `ScreenHeader` (D6), AA contrast for every colour pair in both themes (D7), two motion speeds (D8) and 11 px field labels as a rule (D9). See [Decisions applied](#decisions-applied).
 
 ### Top fixes
 
 1. **Worksheet orientation and save state** (fixed here): a newcomer now learns in one line that nothing is required, the order to work in, and that it saves, and the header always shows `saved`.
 2. **One rank picker** (Broken): `judge.vue` and `review_others.vue` rank the same four images with different buttons, labels (`#1` vs `1`), selected colours and layout.
-3. **One button system** (D4): 7 hand-built primary buttons across 6 files, each with its own padding, font and hover.
-4. **Shared screen header and text field** (D6): 6 copies of the eyebrow+title, 3 copies of `.field`/`.micro`/`.input`.
-5. **Snap the scales**: 11 breakpoints → 3, 20 durations → 3 tokens, stray type sizes (9/15/17/19 px) → roles.
+3. **One button system** (D4, fixed here): 7 hand-built primary buttons across 6 files, each with its own padding, font and hover.
+4. **Shared screen header and text field** (D6, header fixed here; text field still open): 6 copies of the eyebrow+title, 3 copies of `.field`/`.micro`/`.input`.
+5. **Snap the scales**: 11 breakpoints → 3 (open), 20 durations → 2 tokens (D8, fixed here), stray type sizes (9/15/17/19 px) → roles.
 
 ### Scorecard
 
-Counts on `main` before this PR, so a re-run can show progress.
+Counts on `main` before this PR, and after it, so a re-run can show progress.
 
-| Check | Count | Notes |
-|---|---|---|
-| A1 colour literals in feature code | 14 | 9× `#fff` on signal/tan fills, 2× `rgba()` tan tints, 1× `#a83f2a`, 2× fallback `#1A1613` in SketchCanvas. Illustrations and the Google logo excluded. |
-| A2 raw palette classes | 2 | `bg-black/60` dialog scrims (accepted as the one scrim) |
-| A3 dark-mode gaps | 0 | – |
-| A5 off-role type sizes | 9 | 9px ×3, 15px ×4, 17px, 19px |
-| A6 literal radius `2px` | 41 | equal to `--psy-radius`; sweep later |
-| A7 z-index | 3 | all named in the standard |
-| A8 breakpoints | 11 widths | 480, 520, 540, 560, 600, 620, 640, 760, 880, 1040 + `pointer: coarse` |
-| A9 raw `<button>` in feature code | 31 | of which ~12 are actions that should be `UButton`; chips, rank buttons, tabs, toolbar buttons are fine as custom controls |
-| A10 duplicated composites | 5 patterns | see standard §8 |
-| A11 override sprawl | 13 | the same inline `font-family`/`letter-spacing` on `UButton` |
-| A15 durations in use | 20 distinct | 0.1–1s |
-| A17 inline static styles | 83 | 16 on the worksheet (now 0), 21 on result, 13 on judge |
+| Check | Before | After | Notes |
+|---|---|---|---|
+| A1 colour literals in feature code | 14 | 6 | 9× `#fff` on signal/tan fills, 2× `rgba()` tan tints, 1× `#a83f2a`, 2× fallback `#1A1613` in SketchCanvas. Illustrations and the Google logo excluded. After: the scrims, the Google badge's white and SketchCanvas' two fallbacks. |
+| A2 raw palette classes | 2 | 2 | `bg-black/60` dialog scrims (accepted as the one scrim) |
+| A3 dark-mode gaps | 0 | 0 | – |
+| A5 off-role type sizes | 9 | 9 | 9px ×3, 15px ×4, 17px, 19px |
+| A6 literal radius `2px` | 41 | 41 | equal to `--psy-radius`; sweep later |
+| A7 z-index | 3 | 3 | all named in the standard |
+| A8 breakpoints | 11 widths | 11 | 480, 520, 540, 560, 600, 620, 640, 760, 880, 1040 + `pointer: coarse` |
+| A9 raw `<button>` in feature code | 31 | 18 | of which ~12 are actions that should be `UButton`; chips, rank buttons, tabs, toolbar buttons are fine as custom controls. The 18 left are all custom controls. |
+| A10 duplicated composites | 5 patterns | 3 | see standard §8 |
+| A11 override sprawl | 13 | 0 | the same inline `font-family`/`letter-spacing` on `UButton` |
+| A15 durations in use | 20 distinct | 2 tokens | 0.1–1s |
+| A17 inline static styles | 83 | 53 | 16 on the worksheet (now 0), 21 on result, 13 on judge |
 
 ## Worksheet deep pass (`pages/session/[id]/capture.vue`)
 
@@ -49,12 +51,12 @@ Seen live on psy-kick.me at 1280 px and 500 px, light and dark. The flow: refere
 | W6 | Taste | **Duplicate placeholders.** Smell and taste both said "any impression…". | Distinct examples: "smoky, fresh, salty…", "sweet, bitter, metallic…". | Fixed |
 | W7 | In the way | **16 inline styles**, including `font-size` on `UInput`/`UTextarea` and the mono font repeated on 5 `UButton`s. | Scoped classes (`.capture-input`, `.mono-action`, `.dialog-*`), keeping the same values (13 px, no resize handle, italic aside). The dialog buttons' tracking moves from 0.05em to the shared 0.06em. | Fixed |
 | W8 | Taste | **Dead colour override.** `:deep(.lock-btn)` overrode `--ui-color-primary-*`, but `UButton` reads `--ui-primary`, which is resolved at `:root`, so the lock button has always rendered tan. | Removed. Which colour the lock action should be is D5. | Fixed |
-| W9 | In the way | **Unlabeled stage dots.** Three dots guess the stage from content (e.g. a dimensional chip jumps to stage 3). They don't name the cards and can't be used. | Label them and make them scroll to their card. | D1 |
-| W10 | In the way | **The sensory card is the densest block** (six fields) though most sessions fill only a few. | Four visible, `+ smell, taste` toggle, auto-opened when filled. | D2 |
-| W11 | Taste | **Two cards for two optional text areas.** AOL and notes each take a full card with 28 px padding, adding a screen of scroll on phones. | One "set aside" card with both. | D3 |
-| W12 | In the way | **Lock action colour disagrees with itself.** Trigger tan (by accident, W8), confirm red (`color="error"`). Locking completes the session; red reads as destructive. | Tan primary for both, keep the warn tone and "irreversible" eyebrow. | D5 |
+| W9 | In the way | **Unlabeled stage dots.** Three dots guess the stage from content (e.g. a dimensional chip jumps to stage 3). They don't name the cards and can't be used. | Labelled `gestalt · sensory · form`; each scrolls to its card and shows active/done. | D1, fixed |
+| W10 | In the way | **The sensory card is the densest block** (six fields) though most sessions fill only a few. | All six senses as tabs, one field at a time; a tab with an answer shows a tan dot. | D2, fixed |
+| W11 | Taste | **Two cards for two optional text areas.** AOL and notes each take a full card with 28 px padding, adding a screen of scroll on phones. | One "set aside" card with both. | D3, fixed |
+| W12 | In the way | **Lock action colour disagrees with itself.** Trigger tan (by accident, W8), confirm red (`color="error"`). Locking completes the session; red reads as destructive. | Tan primary for both, keep the warn tone and "irreversible" eyebrow. | D5, fixed |
 | W13 | Should fix | **`alert()` on lock/cancel failure** (`capture.vue:328`, `:346` on main). | Inline error in the dialog body in `--psy-locked-fg`. | Open, small follow-up |
-| W14 | Taste | **10 px uppercase labels** with 0.18em tracking are hard to scan down a long form. | 11 px for form-field labels only. | D9 |
+| W14 | Taste | **10 px uppercase labels** with 0.18em tracking are hard to scan down a long form. | `.psy-field-label` at 11 px, shared by every form field (worksheet, settings, sign-in, reset). | D9, fixed |
 | W15 | Taste | **Session-flow pages use their own padding** (`24px 20px 80px`) instead of the screen rhythm; the worksheet starts tight to the top on desktop. | Fine for a focused flow; documented in the standard as the session-flow layout. | Accepted |
 
 What already works and should stay: the card-per-stage grouping from PR #1, the order (gestalt → sensory → dimensional/sketch → set aside), the signal top rule marking where capture starts, the large sketch pad, cancel as a quiet ghost on the left with lock on the right, and the confirm dialog for the irreversible step.
@@ -66,8 +68,8 @@ What already works and should stay: the card-per-stage grouping from PR #1, the 
 | R1 | Broken | Same task, two designs. Judge: full-width `#1…#4` buttons, tan wash when chosen, `UButton` submit. Review: 34 px `1…4` buttons, #1 signal fill and #2–4 tan fill, corner badges, hand-built `.btn` submit, a different header. | `pages/session/[id]/judge.vue:62-78`, `pages/review_others.vue:126-140` | One `RankPicker` composite; pick review_others' version (badges + #1 in signal) as the model, since it shows the order at a glance. |
 | R2 | In the way | Judge renders the recorded impressions differently from review (chips vs a `dl`), and both show only color and texture of the six senses, so temp, sound, smell and taste never reach the ranking. | `judge.vue:12-44`, `review_others.vue:104-110` | One `ImpressionsSummary` composite used by both. |
 | R3 | In the way | 13 inline styles on judge. | `judge.vue` | Scoped classes. |
-| R4 | Should fix | `rgba(154, 123, 58, 0.12)` tint. | `judge.vue:327` | `color-mix(in srgb, var(--psy-tan) 20%, transparent)` with the standard's selected style. |
-| R5 | Should fix | `.btn` family (signal, primary, ghost, idle) is a fourth button system. | `review_others.vue:392-406` | `UButton` (D4). |
+| R4 | Should fix | `rgba(154, 123, 58, 0.12)` tint. | `judge.vue:327` | `color-mix(in srgb, var(--psy-tan) 20%, transparent)` with the standard's selected style. Fixed. |
+| R5 | Should fix | `.btn` family (signal, primary, ghost, idle) is a fourth button system. | `review_others.vue:392-406` | `UButton` (D4). Fixed. |
 
 ## Whole-app findings
 
@@ -79,11 +81,11 @@ R1 above is the only item at this level outside the worksheet.
 
 | ID | Check | Finding | Where | Fix | Effort |
 |---|---|---|---|---|---|
-| G1 | A10/A12 | Five primary-button implementations with different padding (12–16 px), family (sans vs mono) and hover. | `.primary` settings.vue:354, AuthDialog.vue:395, auth/reset.vue:174, NewSessionDialog.vue:99; `.card-begin` sessions.vue:440; `.begin-button` index.vue:93; `.resume-button` sessions.vue:307; `.btn--*` review_others.vue | `UButton` with `app.config.ts` defaults (D4) | small refactor, 7 files |
-| G2 | A10 | Screen header copied in 6 pages (identical values). | sessions, settings, history, leaderboard, stats, review_others | global classes (D6) | mechanical |
+| G1 | A10/A12 | Five primary-button implementations with different padding (12–16 px), family (sans vs mono) and hover. | `.primary` settings.vue:354, AuthDialog.vue:395, auth/reset.vue:174, NewSessionDialog.vue:99; `.card-begin` sessions.vue:440; `.begin-button` index.vue:93; `.resume-button` sessions.vue:307; `.btn--*` review_others.vue | `UButton` with `app.config.ts` defaults (D4). **Fixed.** | small refactor, 7 files |
+| G2 | A10 | Screen header copied in 6 pages (identical values). | sessions, settings, history, leaderboard, stats, review_others | `ScreenHeader` component (D6). **Fixed.** | mechanical |
 | G3 | A10/A9 | Text field pattern (`.field` + `.micro` + `.input`) copied 3×, hand-built `<input>`. | settings.vue:304-330, AuthDialog.vue:344-376, auth/reset.vue:134-158 | `UInput` + `.field-label` + `.field-hint` (standard §9) | small refactor |
-| G4 | A11 | `style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"` on 13 `UButton`s. | capture (fixed), cool-down, judge, reveal, result, HowThisWorksDialog | `ui.button.slots.base` in `app.config.ts` (D4) | mechanical |
-| G5 | A17 | 83 inline static styles (67 after this PR). | result 21, judge 13, StatsInfoModal 9, reveal 7, cool-down 6 | scoped classes | mechanical, 8 files |
+| G4 | A11 | `style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"` on 13 `UButton`s. | capture (fixed), cool-down, judge, reveal, result, HowThisWorksDialog | `ui.button.slots.base` in `app.config.ts` (D4). **Fixed.** | mechanical |
+| G5 | A17 | 83 inline static styles (53 after this PR). | result 21, judge 13, StatsInfoModal 9, reveal 7, cool-down 6 | scoped classes | mechanical, 8 files |
 | G6 | A8 | 11 breakpoint widths. | see scorecard | 560 / 880 / 1040 | mechanical |
 | G7 | A10 | `AuthDialog` copies `DialogShell`'s chrome instead of using it. | AuthDialog.vue | wrap in `DialogShell` | small refactor |
 
@@ -91,22 +93,52 @@ R1 above is the only item at this level outside the worksheet.
 
 | ID | Check | Finding | Where | Fix |
 |---|---|---|---|---|
-| T1 | A1 | `#fff` text on signal/tan fills ×9 | sessions, index, settings, AuthDialog, NewSessionDialog, auth/reset, review_others | `--psy-on-signal` (D7) |
-| T2 | A15 | 20 distinct durations | all pages | `--psy-dur-*` (D8) |
+| T1 | A1 | `#fff` text on signal/tan fills ×9 | sessions, index, settings, AuthDialog, NewSessionDialog, auth/reset, review_others | `--psy-on-signal` / `--psy-signal-fill` (D7). Fixed. |
+| T2 | A15 | 20 distinct durations | all pages | `--psy-dur-motion` / `--psy-dur-fade` (D8). Fixed. |
 | T3 | A5 | 9 px (stats ×2), 15 px (sessions, index, NewSessionDialog, ProtocolSteps), 17 px (ProtocolSteps), 19 px (review_others) | – | nearest role |
 | T4 | A6 | 41 literal `2px` radii | everywhere | `var(--psy-radius)` |
-| T5 | A1 | Mobile nav scrim `rgba(0,0,0,.5)` vs dialog `bg-black/60` | layouts/default.vue:463 | one scrim value |
+| T5 | A1 | Mobile nav scrim `rgba(0,0,0,.5)` vs dialog `bg-black/60` | layouts/default.vue:463 | one scrim value. Fixed (`rgb(0 0 0 / 0.6)`). |
 | T6 | A16 | `.psy-panel` is used once (lock dialog summary); `--psy-radius-sm` used once | main.css | keep, documented |
 | T7 | – | SketchCanvas toolbar dividers disappear in dark mode | components/SketchCanvas.vue | divider on `--psy-line-strong` |
+
+## Decisions applied
+
+| # | Change | Files |
+|---|---|---|
+| D1 | Stage dots became labelled links (`gestalt · sensory · form`) that scroll to their card | `capture.vue` |
+| D2 | The six senses are tabs, one field at a time; a filled sense shows a tan dot | `capture.vue` |
+| D3 | AOL log and notes share one "set aside" card | `capture.vue` |
+| D4 | Every action is a `UButton`; mono label, tracking and radius set once in `app.config.ts`; seven hand-built button families and 13 inline mono styles removed | 17 files |
+| D5 | Lock trigger and confirm are tan; light `--psy-tan` is now primary-600 so the fill is 4.61:1 | `capture.vue`, `main.css` |
+| D6 | `components/ScreenHeader.vue` on sessions, settings, history, leaderboard, stats, review_others | 7 files |
+| D7 | Token changes so every pair meets AA in both themes (table below); tan text now uses `--psy-tan-text` (28 places), blue fills `--psy-signal-fill` + `--psy-on-signal` | `main.css` + call sites |
+| D8 | `--psy-dur-motion` (300 ms) and `--psy-dur-fade` (100 ms); all screen transitions snapped; Nuxt UI modal, tabs and switch set in `app.config.ts`; Tailwind's default transition 100 ms; illustrations untouched | `main.css`, `app.config.ts`, 9 files |
+| D9 | `.psy-field-label` (11 px) and `.psy-field-hint` in `main.css`, used by every form field | `main.css`, 4 files |
+
+### Contrast pairs that failed and their fix (D7)
+
+| Pair | Before | After | Fix |
+|---|---|---|---|
+| Light faint text (`--ui-text-dimmed`) on panel | 2.92 | 4.55 | `#8A8068` → `#6B614F` |
+| Dark faint text on panel | 2.87 | 4.51 | `#766D5E` → `#978E7C` |
+| Light tan as text on base | 3.35 | 6.14 | new `--psy-tan-text` (primary-700) |
+| Light filled tan with paper text | 3.54 | 4.61 | `--ui-primary` primary-500 → 600 |
+| Light hit green as text | 2.47 | 4.53 (panel) | `--psy-hit` → `#2C6F42` |
+| Light locked/error text (`--psy-locked-fg`) | 2.50 | 4.53 (panel) | → `#A8412D` |
+| Light error button, white on red-500 | 3.81 | 4.77 | `--ui-error` → red-600 |
+| Dark white on signal-500 fill | 3.98 | 5.52 | fills use signal-600 (`--psy-signal-fill`) |
+| Control borders (`--ui-border-accented`) vs surfaces | 2.03 light, 1.55 dark | 3.02 both | `#BCAF8E` → `#8F846B`, `#3A352E` → `#6B6458` |
+
+The full table of passing pairs is in the standard, §2. One limit is kept as a rule: signal-blue text doesn't go on `--psy-bg-panel`.
 
 ## Notes for the accessibility audit
 
 These came out of design choices; the fixes belong to the accessibility work.
 
-- **Filled tan with paper text is 3.54:1** in light mode (`--psy-tan` #9A7B3A on `--psy-bg` #F6F1E5): primary buttons, `.rank-btn--on`, `.candidate-badge--on`, `.card-begin`. primary-600 (#84692F) would give 4.61:1. If the light `--psy-tan` changes, change it in `main.css` so every use follows. The new chip selected state avoids this pairing.
-- `--psy-text-faint` on cards is 3.29:1; the standard limits it to decorative labels. The worksheet's new help text uses `--psy-text-muted` (6.57:1).
+- Colour contrast is now settled by tokens (D7, above), so the accessibility PR shouldn't need its own colour changes; if it finds a failing pair, fix the token, not the call site.
 - The chips are toggles; they'd want `aria-pressed`. Not added here to keep out of the accessibility PR's way.
-- The new save status has `role="status"` so the change is announced politely.
+- The save status has `role="status"`; the sense tabs come from Nuxt UI `UTabs`, so their keyboard and ARIA behaviour is the library's.
+- The stage links scroll smoothly unless `prefers-reduced-motion` is set.
 
 ## Not checked
 
