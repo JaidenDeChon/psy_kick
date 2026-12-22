@@ -339,9 +339,12 @@ onMounted(async () => {
 }
 
 .rank-btn.active {
+  /* Filled, not just tinted, so the chosen rank doesn't rely on hue alone
+     (WCAG 1.4.1); matches the review_others rank buttons. */
   border-color: var(--psy-tan);
-  background: rgba(154, 123, 58, 0.12);
-  color: var(--psy-tan);
+  background: var(--psy-tan);
+  color: var(--psy-bg);
+  font-weight: 700;
 }
 
 .submit-row {

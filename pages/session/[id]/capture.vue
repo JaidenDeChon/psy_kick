@@ -162,7 +162,7 @@
           All drawings and notes become permanently read-only. You'll rank the candidates, then the target image is revealed.
         </p>
         <div class="psy-panel" style="padding: 12px">
-          <p class="ref-token" style="font-size: 16px; color: var(--psy-signal)">{{ referenceNumber }}</p>
+          <p class="ref-token" style="font-size: 16px; color: var(--psy-text-highlighted)">{{ referenceNumber }}</p>
           <p class="label-mono" style="margin-top: 8px; color: var(--psy-text-muted)">
             {{ fieldCount }} fields captured · sketch {{ hasSketch ? 'included' : 'empty' }}
           </p>

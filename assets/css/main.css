@@ -70,9 +70,9 @@
      in both modes (docs/development/accessibility.md §6). */
   --psy-locked:      #C2503A;
   --psy-locked-fg:   #E0795F;
-  --psy-locked-text: var(--psy-locked);
-  --psy-hit:         #4FA86A;
-  --psy-miss:        #8A8068;
+  --psy-locked-text: #A8412D;   /* 5.1:1 on bg-base, 4.5:1 on bg-panel */
+  --psy-hit:         #296B3E;   /* light: 5.4:1 on bg-base (was #4FA86A, 2.5:1) */
+  --psy-miss:        var(--ui-text-dimmed);
 
   /* =========================================================================
      RADIUS
@@ -92,10 +92,11 @@
   --ui-text:             #1A1613;
   --ui-text-muted:       #5A5142;
   --ui-text-toned:       #3F382D;
-  --ui-text-dimmed:      #8A8068;
+  --ui-text-dimmed:      #675E4F;   /* 5.4:1 on bg-base, 4.8:1 on bg-panel (was #8A8068, 3.3:1) */
   --ui-text-highlighted: #0E0C0B;
-  --ui-primary:          var(--ui-color-primary-500);
+  --ui-primary:          var(--ui-color-primary-700);   /* 6.1:1 as text on bg-base (500 was 3.4:1) */
   --ui-secondary:        var(--psy-signal-600);
+  --ui-error:            var(--ui-color-error-600);     /* white button text 4.8:1 (500 was 3.8:1) */
 
   /* ---- psy_kick semantic aliases */
   --psy-bg:         var(--ui-bg);
@@ -113,12 +114,12 @@
   /* Filled signal surfaces (primary CTAs, #1 rank) carry white text, so the
      fill stays at 600 in both modes (5.5:1). --psy-signal is for text, borders
      and icons only. */
-  --psy-signal-fill:       var(--psy-signal);
-  --psy-signal-fill-hover: var(--psy-signal-400);
+  --psy-signal-fill:       var(--psy-signal-600);
+  --psy-signal-fill-hover: var(--psy-signal-700);
   --psy-on-signal:         #FFFFFF;
   /* Boundary of a form field or switch: 3:1 against every surface it sits on
      (WCAG 1.4.11). Decorative rules stay on --psy-line / --psy-line-strong. */
-  --psy-field-border: var(--ui-border-accented);
+  --psy-field-border: var(--ui-color-neutral-400);
   /* The one focus ring (WCAG 2.4.7): 2px solid, 2px offset. */
   --psy-focus:        var(--psy-signal);
   --psy-signal-glow:rgba(0, 99, 219, 0.28);
@@ -145,10 +146,14 @@
   --ui-text:             #ECE4D2;
   --ui-text-muted:       #B8AE99;
   --ui-text-toned:       #CFC4AE;
-  --ui-text-dimmed:      #766D5E;
+  --ui-text-dimmed:      #9C927C;   /* 6.1:1 on bg-base, 4.75:1 on bg-panel (was #766D5E, 3.7:1) */
   --ui-text-highlighted: #FFFFFF;
   --ui-primary:          var(--ui-color-primary-400);
   --ui-secondary:        var(--psy-signal-500);
+  --ui-error:            var(--ui-color-error-400);
+
+  --psy-locked-text: var(--psy-locked-fg);   /* 6.3:1 on bg-base */
+  --psy-hit:         #4FA86A;
 
   --psy-bg-base:    #131110;
   --psy-bg-inset:   #0E0C0B;
