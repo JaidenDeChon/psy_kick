@@ -10,7 +10,7 @@
     </p>
 
     <div class="hero-actions">
-      <UButton to="/sessions" color="secondary" size="xl">begin_session<span aria-hidden="true"> →</span></UButton>
+      <UButton to="/sessions" color="secondary" size="xl" class="hero-cta">begin_session<span aria-hidden="true"> →</span></UButton>
       <span v-if="lastSession" class="hero-last">
         last · <span class="ref">{{ refA }}<span class="ref-dash">—</span>{{ refB }}</span> ·
         <span :class="lastSession.hit ? 'last-hit' : 'last-miss'">{{ lastSession.hit ? 'hit' : 'miss' }}</span>
@@ -31,6 +31,12 @@ const refB = computed(() => lastSession.value?.reference_number.split('—')[1] 
 </script>
 
 <style scoped>
+/* The home call to action keeps its hero size (the largest UButton is too small here). */
+.hero-cta {
+  padding: 14px 28px;
+  font-size: 15px;
+}
+
 .home-hero {
   min-height: 100%;
   display: flex;

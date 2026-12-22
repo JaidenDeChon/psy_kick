@@ -230,7 +230,7 @@ Every action is a `UButton`; there are no hand-built button classes. `app.config
 | Confirm a destructive action | `error` / `solid`, only inside `DialogShell` | ✕ discard |
 | Signal outline | `secondary` / `outline` | sidebar sign_in / sign_up |
 
-Sizes: `xl` for full-width form submits and the home hero, `lg` for page and dialog actions, `md` for the sidebar, `sm`/`xs` for icon and inline buttons. Busy states use `:loading`, not swapped label text. Custom controls that aren't actions keep their own markup: selection chips (`.tag-chip`), rank pickers, filter toggles, sketch tools, the auth tabs and inline text links.
+Sizes: `xl` for full-width form submits and the home hero (with `.hero-cta` padding), `lg` for page and dialog actions, `sm` for the sidebar footer, `sm`/`xs` for icon and inline buttons. Busy states use `:loading`, not swapped label text. Custom controls that aren't actions keep their own markup: selection chips (`.tag-chip`), rank pickers, filter toggles, sketch tools, the auth tabs and inline text links.
 
 ### Composites
 

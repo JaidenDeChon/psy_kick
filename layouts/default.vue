@@ -81,13 +81,13 @@
         </div>
 
         <ClientOnly>
-          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="md" block class="footer-btn" @click="authOpen = true"><span aria-hidden="true">→ </span>sign_in / sign_up</UButton>
+          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="sm" block class="footer-btn" @click="authOpen = true"><span aria-hidden="true">→ </span>sign_in / sign_up</UButton>
           <UButton
             v-else
             to="/settings"
             color="neutral"
             :variant="route.path === '/settings' ? 'subtle' : 'outline'"
-            size="md"
+            size="sm"
             block
             class="footer-btn"
             :aria-current="route.path === '/settings' ? 'page' : undefined"
@@ -95,11 +95,11 @@
         </ClientOnly>
 
         <ClientOnly>
-          <UButton color="neutral" variant="outline" size="md" block class="footer-btn" @click="toggleTheme">
+          <UButton color="neutral" variant="outline" size="sm" block class="footer-btn" @click="toggleTheme">
             <span class="sr-only">theme: </span><span aria-hidden="true">{{ themeGlyph }} </span>{{ themeName }}
           </UButton>
           <template #fallback>
-            <UButton color="neutral" variant="outline" size="md" block class="footer-btn"><span class="sr-only">theme: </span><span aria-hidden="true">◐ </span>dark</UButton>
+            <UButton color="neutral" variant="outline" size="sm" block class="footer-btn"><span class="sr-only">theme: </span><span aria-hidden="true">◐ </span>dark</UButton>
           </template>
         </ClientOnly>
       </div>
@@ -396,7 +396,7 @@ onMounted(async () => {
   color: var(--psy-text);
 }
 
-.footer-btn { justify-content: flex-start; }
+.footer-btn { justify-content: flex-start; padding-block: 8px; }
 
 .footer-user-sub {
   font-family: var(--psy-font-mono);
