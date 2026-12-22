@@ -195,6 +195,21 @@ describe('§3 names and semantics', () => {
   })
 })
 
+// ── §6 Error text ────────────────────────────────────────────────────────────
+describe('§6 error text', () => {
+  test('error and warning text uses --psy-locked-text, the one error-text colour (WCAG 1.4.3)', () => {
+    // --psy-locked and --psy-locked-fg are fills and borders; as text they miss
+    // 4.5:1 in one mode or the other. Illustrations are decorative and exempt.
+    const found: string[] = []
+    for (const p of VUE_FILES.filter(f => !isIllustration(f))) {
+      const src = read(p)
+      const css = styles(src) + '\n' + [...template(src).matchAll(/style="([^"]*)"/g)].map(m => m[1]).join('\n')
+      for (const m of css.matchAll(/(?:^|[\s;{])color:\s*var\(--psy-locked(?:-fg)?\)/g)) found.push(`${rel(p)}: ${m[0].trim()}`)
+    }
+    expect(found).toEqual([])
+  })
+})
+
 // ── §5 Focus ─────────────────────────────────────────────────────────────────
 describe('§5 focus', () => {
   test('one global focus ring exists (WCAG 2.4.7)', () => {

@@ -1,5 +1,6 @@
 import { getServerUser, requireCloudVerified } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
+import { internalError } from '../../utils/http'
 import { loadReviewPayload } from '../../utils/review'
 
 /**
@@ -13,7 +14,7 @@ export default defineEventHandler(async (event) => {
 
   const db = useServiceRoleClient()
   const { data: queue, error } = await db.rpc('review_queue', { judge: user.id })
-  if (error) throw createError({ statusCode: 500, message: `Failed to load queue: ${error.message}` })
+  if (error) internalError('review/next', error)
 
   const rows = queue ?? []
   const next = rows[0]

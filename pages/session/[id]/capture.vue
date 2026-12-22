@@ -57,6 +57,7 @@
               :id="`cap-sense-${field.key}`"
               v-model="form.sensory[field.key]"
               :placeholder="field.placeholder"
+              :maxlength="200"
               size="sm"
               variant="outline"
               style="font-size: 13px"
@@ -104,6 +105,7 @@
           v-model="aolText"
           aria-describedby="cap-aol-hint"
           class="w-full"
+          :maxlength="5000"
           placeholder="lighthouse, mountain, machinery…"
           :rows="3"
           style="font-size: 13px; font-style: italic; color: var(--psy-text); resize: none"
@@ -118,6 +120,7 @@
           id="cap-notes"
           v-model="form.notes"
           class="w-full"
+          :maxlength="5000"
           placeholder="any other observations…"
           :rows="3"
           style="font-size: 13px; resize: none"
@@ -216,11 +219,6 @@
       </template>
     </DialogShell>
 
-    <!-- Save indicator. The live region stays mounted so the change is
-         announced (WCAG 4.1.3); polite, so it never interrupts typing. -->
-    <div class="save-indicator label-mono" role="status">
-      <span v-if="saving" class="psy-cursor-blink">saving_</span>
-    </div>
   </div>
 </template>
 
@@ -300,7 +298,10 @@ function scheduleSave() {
   saveTimer = setTimeout(save, 1500)
 }
 
-async function save() {
+// Field limits mirror server/utils/validation.ts (LIMITS); the server re-checks.
+// Returns the server's message when a save is refused, so locking can stop
+// instead of sealing a session whose last edits were never stored.
+async function save(): Promise<string | null> {
   saving.value = true
   try {
     await apiFetch(`/api/session/${sessionId}/impressions`, {
@@ -319,8 +320,12 @@ async function save() {
         notes: form.notes,
       },
     })
+    return null
   }
-  catch { /* non-fatal */ }
+  catch (e: unknown) {
+    // Non-fatal while typing (the next autosave retries).
+    return (e as { data?: { message?: string } }).data?.message ?? 'Your latest changes could not be saved.'
+  }
   finally {
     saving.value = false
   }
@@ -335,7 +340,11 @@ async function lockAndJudge() {
   try {
     // Final save first
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
-    await save()
+    const saveError = await save()
+    if (saveError) {
+      alert(saveError)
+      return
+    }
 
     await apiFetch(`/api/session/${sessionId}/lock`, { method: 'POST' })
     await router.push(`/session/${sessionId}/judge`)
@@ -571,11 +580,4 @@ onMounted(async () => {
   width: 100%;
 }
 
-.save-indicator {
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
-  font-size: 10px;
-  color: var(--psy-text-faint);
-}
 </style>

@@ -47,6 +47,40 @@ export default defineNuxtConfig({
     preset: 'netlify',
   },
 
+  // Security headers (docs/security/security-standard.md §6). The CSP is
+  // report-only for now: watch the browser console on the deploy preview for
+  // "[Report Only]" lines, then switch the header name to enforce it.
+  routeRules: {
+    '/**': {
+      headers: {
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+        'Content-Security-Policy-Report-Only': [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline'",
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob: https://*.supabase.co",
+          "font-src 'self' data:",
+          "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.iconify.design",
+          "frame-ancestors 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+          "object-src 'none'",
+        ].join('; '),
+      },
+    },
+    // API responses carry session tokens and private data: never cache them.
+    '/api/**': {
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    },
+  },
+
   vite: {
     // Force Vite to pre-bundle these in dev. Without this, NuxtUI's headless
     // dependency `reka-ui` is served as ~540 separate unbundled ES modules,

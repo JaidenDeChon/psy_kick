@@ -1,6 +1,7 @@
 import { getServerUser } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
 import { generateHandle, handleFromEmail } from '../../utils/handles'
+import { internalError } from '../../utils/http'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
@@ -36,7 +37,7 @@ export default defineEventHandler(async (event) => {
       if (now) return { handle: now.handle }
       continue
     }
-    throw createError({ statusCode: 500, message: `Failed to create profile: ${error.message}` })
+    internalError('profile/ensure', error)
   }
 
   throw createError({ statusCode: 500, message: 'Failed to allocate a unique handle.' })

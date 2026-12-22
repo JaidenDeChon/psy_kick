@@ -1,5 +1,7 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { internalError, validate } from '../../../utils/http'
+import { parseUuid } from '../../../utils/validation'
 
 /**
  * Owner control over the opt-out judging pool (§5.3): toggle whether others may
@@ -9,9 +11,9 @@ import { useServiceRoleClient } from '../../../utils/supabase'
  */
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const body = await readBody(event)
-  const allow: boolean = body?.allow !== false
+  const allow = body?.allow !== false
 
   const db = useServiceRoleClient()
 
@@ -27,7 +29,7 @@ export default defineEventHandler(async (event) => {
     .from('sessions')
     .update({ allow_public_scoring: allow })
     .eq('id', sessionId)
-  if (error) throw createError({ statusCode: 500, message: `Failed to update: ${error.message}` })
+  if (error) internalError('session/scoring', error)
 
   return { allow_public_scoring: allow }
 })

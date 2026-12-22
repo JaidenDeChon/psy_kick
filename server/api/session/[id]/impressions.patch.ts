@@ -1,9 +1,11 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { internalError, validate } from '../../../utils/http'
+import { parseAol, parseNotes, parsePerceptions, parseUuid } from '../../../utils/validation'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   // Verify ownership and not locked
@@ -22,46 +24,43 @@ export default defineEventHandler(async (event) => {
   }
 
   const body = await readBody(event)
+  if (!body || typeof body !== 'object') throw createError({ statusCode: 400, message: 'Nothing to save' })
+
+  // Validate everything before writing anything (§4.2): fixed tag vocabularies,
+  // known sensory fields, length caps, and sketch strokes that are small, numeric
+  // and well formed. The perceptions are shown to other people's browsers when the
+  // session is crowd-judged, so their size and shape matter beyond this user.
+  const perceptions = body.perceptions !== undefined ? validate(() => parsePerceptions(body.perceptions)) : undefined
+  const aol = body.aol !== undefined ? validate(() => parseAol(body.aol)) : undefined
+  const notes = body.notes !== undefined ? validate(() => parseNotes(body.notes)) : undefined
 
   // Update perceptions
-  if (body.perceptions !== undefined) {
+  if (perceptions) {
     const { error } = await db
       .from('session_perceptions')
-      .upsert({
-        session_id: sessionId,
-        gestalt_tags: body.perceptions.gestalt_tags ?? [],
-        sensory: body.perceptions.sensory ?? {},
-        dimensional_tags: body.perceptions.dimensional_tags ?? [],
-        ideogram: body.perceptions.ideogram ?? [],
-        sketch: body.perceptions.sketch ?? [],
-      })
+      .upsert({ session_id: sessionId, ...perceptions })
 
-    if (error) {
-      throw createError({ statusCode: 500, message: `Failed to save perceptions: ${error.message}` })
-    }
+    if (error) internalError('session/impressions', error)
   }
 
   // Update AOL
-  if (body.aol !== undefined) {
+  if (aol) {
     const { error } = await db
       .from('session_aol')
-      .upsert({ session_id: sessionId, entries: body.aol })
+      .upsert({ session_id: sessionId, entries: aol })
 
-    if (error) {
-      throw createError({ statusCode: 500, message: `Failed to save AOL: ${error.message}` })
-    }
+    if (error) internalError('session/impressions', error)
   }
 
   // Update notes
-  if (body.notes !== undefined) {
+  if (notes !== undefined) {
     const { error } = await db
       .from('sessions')
-      .update({ notes: body.notes })
+      .update({ notes })
       .eq('id', sessionId)
+      .is('locked_at', null)
 
-    if (error) {
-      throw createError({ statusCode: 500, message: `Failed to save notes: ${error.message}` })
-    }
+    if (error) internalError('session/impressions', error)
   }
 
   return { saved: true }

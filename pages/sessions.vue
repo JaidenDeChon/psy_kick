@@ -19,9 +19,11 @@
           <span class="resume-ref">{{ session.reference_number }}</span>
         </div>
         <div class="resume-actions">
-          <!-- Several sessions can be listed, so each button is described by
+          <!-- A self-scored session can't be discarded (server rule, see security standard §3.3).
+               Several sessions can be listed, so each button is described by
                its session's stage and reference (WCAG 2.4.6). -->
           <button
+            v-if="session.status !== 'judged'"
             type="button"
             class="cancel-button"
             :disabled="cancellingId === session.id"
