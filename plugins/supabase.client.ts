@@ -18,6 +18,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig()
   const handle = useState<string>('userHandle', () => '')
   const authUser = useState<AuthUser | null>('authUser', () => null)
+  const privacyNotice = useState<boolean>('privacyNotice', () => false)
 
   let clientPromise: Promise<SupabaseClient> | null = null
 
@@ -52,6 +53,7 @@ export default defineNuxtPlugin((nuxtApp) => {
             method: 'POST',
             headers: { Authorization: `Bearer ${session.access_token}` },
           })
+          privacyNotice.value = data?.privacy_notice === true
           if (data?.handle) {
             handle.value = (data as { handle: string }).handle
             // Cache it so hydrateFromStorage() can restore it on the next cold

@@ -37,9 +37,12 @@ export default defineEventHandler(async (event) => {
 
   const { data: existing } = await db
     .from('profiles')
-    .select('id, handle')
+    .select('id, handle, privacy_notice_pending')
     .eq('id', user.id)
     .single()
+
+  // One-time notice for accounts that existed before private accounts (migration 009).
+  const privacyNotice = !user.is_anonymous && existing?.privacy_notice_pending === true
 
   if (existing) {
     // Apply the sign-up form's private/public choice once the account is confirmed.
@@ -54,14 +57,14 @@ export default defineEventHandler(async (event) => {
       const { error } = await db.from('profiles').update({ handle: pending }).eq('id', user.id)
       if (!error) {
         await clearPending(db, user)
-        return { handle: pending }
+        return { handle: pending, privacy_notice: privacyNotice }
       }
       // 23505: someone else confirmed that name first. Keep the placeholder; the
       // username can be changed in settings.
       if (error.code !== '23505') internalError('profile/ensure', error)
     }
     if (pending || privacy !== null) await clearPending(db, user)
-    return { handle: existing.handle }
+    return { handle: existing.handle, privacy_notice: privacyNotice }
   }
 
   // New profile. Guests get a generated placeholder (never shown to anyone). A

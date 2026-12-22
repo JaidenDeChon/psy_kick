@@ -7,16 +7,30 @@
 -- Private accounts also stay off the public leaderboard (the owner still sees
 -- their own progress).
 --
+-- Existing accounts: every account becomes private (the new default). People who
+-- already followed someone stay approved (Jaiden, 2026-12-22: no re-asking), and
+-- each existing signed-up account is shown a one-time notice that says so.
+--
 -- Enforcement: clients have no table access (migration 008), so every read goes
 -- through a server route, and those routes use public.can_view_results() below as
 -- the single rule. The follows table records each edge as 'pending' or 'accepted'.
 
 ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS is_private boolean NOT NULL DEFAULT true;
+  ADD COLUMN IF NOT EXISTS is_private boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS privacy_notice_pending boolean NOT NULL DEFAULT false;
 
+-- One-time notice for accounts that existed before this migration (signed-up ones;
+-- guests have no followers and choose at sign-up).
+UPDATE public.profiles p SET privacy_notice_pending = true
+WHERE EXISTS (SELECT 1 FROM auth.users u WHERE u.id = p.id AND u.is_anonymous IS NOT TRUE);
+
+-- Existing follows are added as accepted; only follows made after this point
+-- start as requests.
 ALTER TABLE public.follows
-  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending',
-  ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
+  ADD COLUMN IF NOT EXISTS accepted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'accepted';
+UPDATE public.follows SET accepted_at = created_at WHERE status = 'accepted' AND accepted_at IS NULL;
+ALTER TABLE public.follows ALTER COLUMN status SET DEFAULT 'pending';
 ALTER TABLE public.follows DROP CONSTRAINT IF EXISTS follows_status_check;
 ALTER TABLE public.follows ADD CONSTRAINT follows_status_check
   CHECK (status IN ('pending', 'accepted') AND (status = 'pending') = (accepted_at IS NULL));

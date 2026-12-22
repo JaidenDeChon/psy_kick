@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = useServiceRoleClient()
-  const { error } = await db.from('profiles').update({ is_private: body.private }).eq('id', user.id)
+  const { error } = await db.from('profiles').update({ is_private: body.private, privacy_notice_pending: false }).eq('id', user.id)
   if (error) internalError('profile/privacy', error)
 
   if (!body.private) {

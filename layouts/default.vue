@@ -108,6 +108,15 @@
     <!-- Main — scrolls independently of the sidebar. tabindex=-1 lets the skip
          link and route changes move focus here. -->
     <main id="main" ref="mainEl" class="app-main" tabindex="-1">
+      <!-- One-time notice for accounts that existed before private accounts. -->
+      <div v-if="privacyNotice && isPermanent" class="privacy-notice" role="status">
+        <p class="privacy-notice-text">
+          Your account is now private. Only followers you approve can see your hits, misses and
+          released sessions. People who already followed you are still approved and can still see
+          them. You can make your account public in <NuxtLink to="/settings">settings</NuxtLink>.
+        </p>
+        <UButton size="sm" color="neutral" variant="outline" :loading="dismissingNotice" @click="dismissPrivacyNotice">got_it</UButton>
+      </div>
       <slot />
     </main>
 
@@ -122,6 +131,18 @@ const { apiFetch } = useApi()
 
 const { user, handle, isAnonymous, isPermanent, hydrateFromStorage, signOut } = useAuth()
 const authOpen = ref(false)
+
+const privacyNotice = useState<boolean>('privacyNotice', () => false)
+const dismissingNotice = ref(false)
+async function dismissPrivacyNotice() {
+  dismissingNotice.value = true
+  try {
+    await apiFetch('/api/profile/privacy-notice', { method: 'POST' })
+    privacyNotice.value = false
+  }
+  catch { /* keep it showing so it can be dismissed again */ }
+  finally { dismissingNotice.value = false }
+}
 
 const displayName = computed(() =>
   isPermanent.value ? (handle.value || user.value?.email?.split('@')[0] || 'operator') : 'you'
@@ -496,4 +517,18 @@ onMounted(async () => {
 @media (max-width: 880px) and (prefers-reduced-motion: reduce) {
   .psy-sidebar { transition: none; }
 }
+.privacy-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 16px clamp(22px, 6vw, 72px) 0;
+  padding: 14px 16px;
+  border: 1px solid var(--psy-line);
+  border-left: 3px solid var(--psy-signal);
+  border-radius: var(--psy-radius);
+  background: var(--psy-bg-panel);
+}
+.privacy-notice-text { flex: 1 1 32ch; margin: 0; font-size: 13px; line-height: 1.55; color: var(--psy-text); }
+.privacy-notice-text a { color: var(--psy-text-highlighted); text-decoration: underline; }
 </style>

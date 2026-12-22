@@ -99,6 +99,7 @@ Database CHECK constraints (migration 008) are a looser backstop: sketch/ideogra
 - **Must:** whether someone may see another account's hits, misses or released sessions is decided by `public.can_view_results(viewer, owner)` and its rule only: yourself, a public account, or an **accepted** follower. Routes that show another user's results (`network/activity`, and any new one) read accepted follows only.
 - **Must:** a follow to a private account is stored as `pending` and only the followed account can accept or decline it (`network/requests`, followee taken from the session, never the body). Re-following never changes an existing edge's status. Going public accepts pending requests; going private keeps existing followers.
 - **Must:** private accounts don't appear in public leaderboard standings; the owner still sees their own row.
+- Accounts that existed before migration 009 became private; their existing followers stayed approved, and each signed-up account sees a one-time notice saying so (`profiles.privacy_notice_pending`, dismissed through `profile/privacy-notice` or by changing the setting).
 
 ### 5.2 Sign-in
 - **Must:** `auth/login` returns one generic 401 for every failure (no account enumeration).
