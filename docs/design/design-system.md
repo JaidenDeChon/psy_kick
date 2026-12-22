@@ -216,6 +216,7 @@ There is no icon library in feature code. The system uses **Unicode glyphs** as 
 | `UTextarea` | `rows` 3–5 | – | Same as `UInput`. |
 | `UModal` | only through `DialogShell` | – | – |
 | `USwitch` | settings toggles | – | – |
+| `UDropdownMenu` | per-person actions on a row (remove follower, block user) | trigger is a `UButton` `xs` `neutral` `ghost` showing `⋯`, with an `aria-label` naming the person | Each item has a glyph (from the sidebar's glyph set, `aria-hidden`) and a text label; the label carries the meaning. |
 
 ### Button rules (decision D4)
 
