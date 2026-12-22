@@ -1,9 +1,11 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { internalError, validate } from '../../../utils/http'
+import { parseUuid } from '../../../utils/validation'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   const { data: session } = await db
@@ -25,9 +27,10 @@ export default defineEventHandler(async (event) => {
     .from('sessions')
     .update({ locked_at: new Date().toISOString(), status: 'locked' })
     .eq('id', sessionId)
+    .is('locked_at', null)
 
   if (error) {
-    throw createError({ statusCode: 500, message: `Failed to lock session: ${error.message}` })
+    internalError('session/lock', error)
   }
 
   return { locked: true }

@@ -1,18 +1,20 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { validate } from '../../../utils/http'
+import { parseUuid } from '../../../utils/validation'
 import { getSignedImageUrl } from '../../../utils/images'
 
 const SIGNED_URL_EXPIRY = 120 // seconds
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   // Must be locked first
   const { data: session } = await db
     .from('sessions')
-    .select('id, user_id, target_id, locked_at, revealed_at, reference_number')
+    .select('id, user_id, target_id, locked_at, judged_at, revealed_at, reference_number')
     .eq('id', sessionId)
     .eq('user_id', user.id)
     .single()
@@ -22,6 +24,10 @@ export default defineEventHandler(async (event) => {
   }
   if (!session.locked_at) {
     throw createError({ statusCode: 403, message: 'Session must be locked before reveal' })
+  }
+  if (!session.judged_at) {
+    // Revealing first would let the owner see the target and then rank it #1. §3.3
+    throw createError({ statusCode: 403, message: 'Rank the candidates before revealing the target' })
   }
 
   // Get target image path
