@@ -1,13 +1,11 @@
 <template>
   <section class="lb-screen">
-    <div class="lb-head">
-      <div class="screen-eyebrow">// network · standings_and_activity</div>
-      <h1 class="screen-title">leaderboard</h1>
+    <ScreenHeader class="lb-head" eyebrow="network · standings_and_activity" title="leaderboard">
       <p class="lb-sub">
         Operators ranked by their crowd-scored hit rate. Must have at least
         <span class="lb-sub-em">{{ qualifyMin }} crowd-scored sessions</span> to appear on the board.
       </p>
-    </div>
+    </ScreenHeader>
 
     <div class="lb-grid">
       <!-- ── Standings ──────────────────────────────────────────────────── -->
@@ -198,15 +196,6 @@ onMounted(async () => {
 <style scoped>
 .lb-screen { padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px); }
 
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--psy-text-faint); margin-bottom: 14px;
-}
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px); font-weight: 900; letter-spacing: -0.025em;
-  line-height: 1; color: var(--psy-text-highlighted); margin: 0;
-}
 .lb-sub { font-size: 14px; color: var(--psy-text-muted); margin: 16px 0 0; max-width: 60ch; }
 .lb-sub-em { color: var(--psy-tan); }
 

@@ -27,17 +27,18 @@
 
     <template #footer>
       <div class="foot">
-        <button
+        <UButton
           v-if="sessions.length === 1"
-          type="button"
-          class="ghost"
+          color="neutral"
+          variant="outline"
+          size="lg"
           @click="$emit('cancel-restart')"
         >
           cancel_and_start_new
-        </button>
-        <button type="button" class="primary" @click="$emit('resume')">
+        </UButton>
+        <UButton size="lg" @click="$emit('resume')">
           {{ sessions.length === 1 ? 'resume_session →' : 'review_active →' }}
-        </button>
+        </UButton>
       </div>
     </template>
   </DialogShell>
@@ -83,32 +84,4 @@ defineEmits<{ resume: []; 'cancel-restart': [] }>()
   width: 100%;
 }
 
-.ghost {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  padding: 12px 18px;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: var(--psy-text-muted);
-  cursor: pointer;
-}
-
-.ghost:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
-
-.primary {
-  background: var(--psy-signal-fill);
-  color: var(--psy-on-signal);
-  border: none;
-  border-radius: 2px;
-  padding: 12px 20px;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.primary:hover { background: var(--psy-signal-fill-hover); }
 </style>

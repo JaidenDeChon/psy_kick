@@ -1,7 +1,6 @@
 <template>
   <section class="stats-screen">
-    <div class="screen-eyebrow">// your_scores_vs_chance</div>
-    <h1 class="screen-title">stats</h1>
+    <ScreenHeader eyebrow="your_scores_vs_chance" title="stats" />
 
     <div v-if="loading" class="empty-state" role="status">loading_</div>
 
@@ -57,7 +56,7 @@
       <div class="detail">
         <div class="detail-head">
           <h2 class="detail-label">// statistics_detail</h2>
-          <button type="button" class="detail-info" @click="showInfo = true"><span aria-hidden="true">ⓘ </span>what these mean</button>
+          <UButton color="neutral" variant="ghost" size="xs" @click="showInfo = true"><span aria-hidden="true">ⓘ </span>what these mean</UButton>
         </div>
         <div class="detail-rows">
           <div class="detail-row">
@@ -188,24 +187,6 @@ onMounted(async () => {
 <style scoped>
 .stats-screen {
   padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px);
-}
-
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
 }
 
 .tan { color: var(--psy-tan); }
@@ -341,17 +322,6 @@ onMounted(async () => {
   text-transform: uppercase;
   color: var(--psy-text-faint);
 }
-
-.detail-info {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  color: var(--psy-text-faint);
-}
-
-.detail-info:hover { color: var(--psy-tan); }
 
 .detail-rows {
   display: flex;

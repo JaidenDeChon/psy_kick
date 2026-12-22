@@ -5,9 +5,12 @@
     <!-- Mobile top bar — only shows below the sidebar breakpoint -->
     <header class="mobile-topbar">
       <NuxtLink to="/" class="topbar-logo">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></NuxtLink>
-      <button
+      <UButton
         ref="menuButton"
-        type="button"
+        color="neutral"
+        variant="outline"
+        size="lg"
+        square
         class="topbar-menu"
         aria-label="Menu"
         aria-controls="site-sidebar"
@@ -16,7 +19,7 @@
       >
         <span v-if="!mobileOpen" aria-hidden="true">≡</span>
         <span v-else aria-hidden="true">✕</span>
-      </button>
+      </UButton>
     </header>
 
     <!-- Drawer backdrop (mobile) -->
@@ -73,27 +76,30 @@
             <div class="footer-user-sub">{{ userSub }}</div>
           </div>
           <ClientOnly>
-            <button v-if="isPermanent" type="button" class="footer-signout" aria-label="sign out" title="sign_out" @click="onSignOut"><span aria-hidden="true">⎋</span></button>
+            <UButton v-if="isPermanent" color="neutral" variant="outline" size="xs" square aria-label="sign out" title="sign_out" @click="onSignOut"><span aria-hidden="true">⎋</span></UButton>
           </ClientOnly>
         </div>
 
         <ClientOnly>
-          <button v-if="isAnonymous" type="button" class="footer-auth" @click="authOpen = true"><span aria-hidden="true">→ </span>sign_in / sign_up</button>
-          <NuxtLink
+          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="sm" block class="footer-btn" @click="authOpen = true"><span aria-hidden="true">→ </span>sign_in / sign_up</UButton>
+          <UButton
             v-else
             to="/settings"
-            class="footer-profile"
-            :class="{ 'footer-profile--active': route.path === '/settings' }"
+            color="neutral"
+            :variant="route.path === '/settings' ? 'subtle' : 'outline'"
+            size="sm"
+            block
+            class="footer-btn"
             :aria-current="route.path === '/settings' ? 'page' : undefined"
-          ><span aria-hidden="true">⚙ </span>my_profile</NuxtLink>
+          ><span aria-hidden="true">⚙ </span>my_profile</UButton>
         </ClientOnly>
 
         <ClientOnly>
-          <button type="button" class="footer-theme" @click="toggleTheme">
+          <UButton color="neutral" variant="outline" size="sm" block class="footer-btn" @click="toggleTheme">
             <span class="sr-only">theme: </span><span aria-hidden="true">{{ themeGlyph }} </span>{{ themeName }}
-          </button>
+          </UButton>
           <template #fallback>
-            <button type="button" class="footer-theme"><span class="sr-only">theme: </span><span aria-hidden="true">◐ </span>dark</button>
+            <UButton color="neutral" variant="outline" size="sm" block class="footer-btn"><span class="sr-only">theme: </span><span aria-hidden="true">◐ </span>dark</UButton>
           </template>
         </ClientOnly>
       </div>
@@ -150,7 +156,8 @@ const reviewQueueCount = useState<number>('reviewQueueCount', () => 0)
 // ── Mobile drawer ───────────────────────────────────────────────────────────
 // Below 880px the sidebar is off-canvas. While it's closed it must be inert so
 // focus never lands inside content you can't see (WCAG 2.4.3, 2.4.7).
-const menuButton = ref<HTMLButtonElement | null>(null)
+// UButton component; its root element is the <button>.
+const menuButton = ref<{ $el?: HTMLElement } | null>(null)
 const mainEl = ref<HTMLElement | null>(null)
 const isMobile = ref(false)
 const drawerHidden = computed(() => isMobile.value && !mobileOpen.value)
@@ -158,7 +165,7 @@ const drawerHidden = computed(() => isMobile.value && !mobileOpen.value)
 function closeDrawer() {
   if (!mobileOpen.value) return
   mobileOpen.value = false
-  nextTick(() => menuButton.value?.focus())
+  nextTick(() => menuButton.value?.$el?.focus())
 }
 
 function focusMain() {
@@ -296,7 +303,7 @@ onMounted(async () => {
   color: var(--psy-text-muted);
   text-decoration: none;
   border-radius: 2px;
-  transition: background 0.1s, color 0.1s;
+  transition: background var(--psy-dur-fade), color var(--psy-dur-fade);
 }
 
 .sidebar-link:hover {
@@ -389,80 +396,17 @@ onMounted(async () => {
   color: var(--psy-text);
 }
 
+.footer-btn { justify-content: flex-start; padding-block: 8px; }
+
 .footer-user-sub {
   font-family: var(--psy-font-mono);
   font-size: 10px;
   color: var(--psy-text-faint);
 }
 
-.footer-theme {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text-muted);
-  padding: 8px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-}
-
-.footer-theme:hover { color: var(--psy-text); }
-
 /* sign_in / sign_up — signal-outlined, shown only while anonymous */
-.footer-auth {
-  background: transparent;
-  border: 1px solid var(--psy-signal);
-  color: var(--psy-signal);
-  padding: 9px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-}
-
-.footer-auth:hover { background: var(--psy-signal-wash); }
 
 /* my_profile — neutral outline, shown only once signed in */
-.footer-profile {
-  display: block;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text-muted);
-  padding: 9px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-  text-decoration: none;
-}
-
-.footer-profile:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
-
-.footer-profile--active {
-  color: var(--psy-text-highlighted);
-  border-color: var(--psy-tan);
-}
-
-.footer-signout {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  color: var(--psy-text-muted);
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.footer-signout:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
 
 /* ── Main ───────────────────────────────────────────────────────────────── */
 .app-main {
@@ -485,18 +429,11 @@ onMounted(async () => {
 }
 
 .topbar-menu {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text);
   width: 38px;
   height: 38px;
+  justify-content: center;
   font-size: 18px;
   line-height: 1;
-  cursor: pointer;
-  border-radius: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .nav-backdrop { display: none; }
@@ -523,7 +460,7 @@ onMounted(async () => {
     display: block;
     position: fixed;
     inset: 54px 0 0 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgb(0 0 0 / 0.6);  /* same scrim as dialogs (bg-black/60) */
     z-index: 40;
   }
 
@@ -536,7 +473,7 @@ onMounted(async () => {
     width: 270px;
     max-width: 84vw;
     transform: translateX(-100%);
-    transition: transform 0.18s ease;
+    transition: transform var(--psy-dur-motion) ease;
     z-index: 50;
   }
 

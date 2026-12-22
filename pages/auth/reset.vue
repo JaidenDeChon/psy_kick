@@ -22,7 +22,7 @@
       <!-- Set new password -->
       <form v-else class="form" @submit.prevent="submit">
         <div class="field">
-          <label class="micro" for="reset-password">new_password</label>
+          <label class="psy-field-label" for="reset-password">new_password</label>
           <input
             id="reset-password"
             v-model="password"
@@ -40,9 +40,9 @@
 
         <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-        <button class="primary" type="submit" :disabled="loading || state === 'loading'">
-          {{ loading ? '···' : 'set_password →' }}
-        </button>
+        <UButton type="submit" size="xl" block :loading="loading" :disabled="state === 'loading'">
+          set_password →
+        </UButton>
       </form>
     </div>
   </div>
@@ -137,16 +137,6 @@ async function submit() {
 .form { margin-top: 22px; }
 .field { margin-bottom: 16px; }
 
-.micro {
-  display: block;
-  font-family: var(--psy-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--psy-tan);
-  margin-bottom: 7px;
-}
-
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
@@ -173,23 +163,6 @@ async function submit() {
   font-size: 12px;
   color: var(--psy-locked-text);
 }
-
-.primary {
-  width: 100%;
-  background: var(--psy-signal-fill);
-  color: var(--psy-on-signal);
-  border: none;
-  border-radius: 2px;
-  padding: 14px;
-  font-family: var(--psy-font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.primary:hover:not(:disabled) { background: var(--psy-signal-fill-hover); }
-.primary:disabled { opacity: 0.6; cursor: default; }
 
 .msg {
   margin-top: 14px;

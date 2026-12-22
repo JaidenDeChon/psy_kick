@@ -110,7 +110,6 @@
           size="lg"
           color="neutral"
           variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="open = false"
         >
           dismiss
@@ -199,11 +198,6 @@ watch(open, (isOpen) => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-.hiw-btn {
-  font-family: var(--psy-font-mono);
-  letter-spacing: 0.06em;
 }
 
 /* Make the disabled end-of-range button read as clearly inert. Slightly higher

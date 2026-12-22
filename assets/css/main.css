@@ -10,6 +10,12 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/* Tailwind transition utilities without an explicit duration (Nuxt UI's
+   transition-colors on buttons and inputs) use the fade speed (D8). */
+@theme {
+  --default-transition-duration: 100ms;
+}
+
 :root {
   /* ---- type ------------------------------------------------------------- */
   --psy-font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
@@ -130,6 +136,13 @@
   --psy-radius-lg: 4px;
   --psy-shadow-sm: 0 1px 2px rgba(40, 30, 15, 0.08);
   --psy-shadow-md: 0 6px 22px rgba(40, 30, 15, 0.12);
+
+  /* Motion (decision D8, standard §6). Two speeds for screen UI:
+     --psy-dur-motion for anything that moves or resizes an element,
+     --psy-dur-fade for colour changes, fades and anything that doesn't move.
+     The how-to illustration loops keep their own timing. */
+  --psy-dur-motion: 300ms;
+  --psy-dur-fade:   100ms;
 }
 
 /* =============================================================================
@@ -264,6 +277,28 @@ body {
   font-family: var(--psy-font-mono);
 }
 
+/* Form field label — THE label for every form field in the app (decision D9).
+   11 px mono caps; 10 px read too small down a long form. New fields use this
+   class rather than a page-local label style. */
+.psy-field-label {
+  display: block;
+  font-family: var(--psy-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--psy-text-muted);
+  margin-bottom: 6px;
+}
+
+/* Persistent help under a field label. Placeholders only show examples. */
+.psy-field-hint {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--psy-text-muted);
+}
+
 /* Reference token — the coordinate display */
 .ref-token {
   font-family: var(--psy-font-mono);
@@ -334,7 +369,7 @@ body {
 
 /* Locked badge */
 .locked-badge {
-  color: var(--psy-locked);
+  color: var(--psy-locked-text);   /* red text always uses the one error-text colour */
   font-family: var(--psy-font-mono);
   font-weight: 600;
   letter-spacing: 0.08em;

@@ -18,7 +18,7 @@
             <p class="eyebrow">// {{ eyebrow }}</p>
             <p class="title">{{ title }}<span class="blink psy-cursor-blink">_</span></p>
           </div>
-          <button type="button" class="close" aria-label="close" :disabled="loading" @click="open = false">×</button>
+          <UButton color="neutral" variant="outline" size="sm" square aria-label="close" :disabled="loading" @click="open = false">×</UButton>
         </div>
 
         <!-- Mode switch (hidden in reset / sent states). Toggle buttons, so
@@ -39,7 +39,7 @@
         <form v-else class="form" @submit.prevent="submit">
           <!-- sign_in + reset: one field that accepts a username OR an email -->
           <div v-if="mode !== 'sign_up'" class="field">
-            <label class="micro" for="auth-identity">username or email</label>
+            <label class="psy-field-label" for="auth-identity">username or email</label>
             <input
               id="auth-identity"
               name="username"
@@ -56,7 +56,7 @@
           <!-- sign_up: public username, then private email -->
           <template v-else>
             <div class="field">
-              <label class="micro" for="auth-username">username</label>
+              <label class="psy-field-label" for="auth-username">username</label>
               <input
                 id="auth-username"
                 name="username"
@@ -76,7 +76,7 @@
               <p id="auth-username-hint" class="hint">3–20 characters · letters, numbers, underscores</p>
             </div>
             <div class="field">
-              <label class="micro" for="auth-email">email</label>
+              <label class="psy-field-label" for="auth-email">email</label>
               <input
                 id="auth-email"
                 name="email"
@@ -93,7 +93,7 @@
 
           <div v-if="mode !== 'reset'" class="field">
             <div class="field-row">
-              <label class="micro" for="auth-password">password</label>
+              <label class="psy-field-label" for="auth-password">password</label>
               <button v-if="mode === 'sign_in'" type="button" class="link forgot" @click="setMode('reset')">forgot?</button>
             </div>
             <input
@@ -114,13 +114,13 @@
 
           <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-          <button class="primary" type="submit" :disabled="loading">
-            {{ loading ? '···' : primaryLabel }}
-          </button>
+          <UButton type="submit" size="xl" block :loading="loading">
+            {{ primaryLabel }}
+          </UButton>
 
           <template v-if="mode !== 'reset'">
             <div class="or"><span>OR</span></div>
-            <button type="button" class="google" :disabled="loading" @click="googleAction">
+            <UButton type="button" color="neutral" variant="outline" size="lg" block :disabled="loading" @click="googleAction">
               <span class="g-badge" aria-hidden="true">
                 <svg viewBox="0 0 48 48" width="16" height="16">
                   <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.6 20-21 0-1.2-.1-2.3-.4-3.5z"/>
@@ -130,7 +130,7 @@
                 </svg>
               </span>
               continue with google
-            </button>
+            </UButton>
           </template>
 
           <p class="foot">
@@ -305,24 +305,6 @@ watch(open, (isOpen) => {
   color: var(--psy-signal);
 }
 
-.close {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  color: var(--psy-text-muted);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:hover:not(:disabled) { color: var(--psy-text); border-color: var(--psy-text-faint); }
-
 /* ── Tabs ───────────────────────────────────────────────────────────────── */
 .tabs {
   display: grid;
@@ -362,16 +344,6 @@ watch(open, (isOpen) => {
   justify-content: space-between;
 }
 
-.micro {
-  display: block;
-  font-family: var(--psy-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--psy-tan);
-  margin-bottom: 7px;
-}
-
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
@@ -403,24 +375,6 @@ watch(open, (isOpen) => {
   color: var(--psy-locked-text);
 }
 
-/* ── Primary (access_session) — matches home begin_session signal CTA ──────── */
-.primary {
-  width: 100%;
-  background: var(--psy-signal-fill);
-  color: var(--psy-on-signal);
-  border: none;
-  border-radius: 2px;
-  padding: 14px;
-  font-family: var(--psy-font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.primary:hover:not(:disabled) { background: var(--psy-signal-fill-hover); }
-.primary:disabled { opacity: 0.6; cursor: default; }
-
 /* ── OR divider ─────────────────────────────────────────────────────────── */
 .or {
   display: flex;
@@ -439,27 +393,6 @@ watch(open, (isOpen) => {
   height: 1px;
   background: var(--psy-line);
 }
-
-/* ── Google ─────────────────────────────────────────────────────────────── */
-.google {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  padding: 12px;
-  font-family: var(--psy-font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--psy-text);
-  cursor: pointer;
-}
-
-.google:hover:not(:disabled) { border-color: var(--psy-text-faint); background: color-mix(in srgb, var(--psy-bg-panel) 50%, transparent); }
-.google:disabled { opacity: 0.6; cursor: default; }
 
 .g-badge {
   width: 22px;

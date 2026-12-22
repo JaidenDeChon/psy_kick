@@ -280,7 +280,7 @@ const showStep = (n: number) => props.only === undefined || props.only === n
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--psy-text-muted);
-  transition: color 0.15s ease;
+  transition: color var(--psy-dur-fade) ease;
 }
 
 .step-accordion-summary::-webkit-details-marker { display: none; }

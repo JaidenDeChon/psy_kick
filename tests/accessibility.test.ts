@@ -79,7 +79,8 @@ describe('§2 page structure', () => {
   })
 
   test('every page has an h1 (WCAG 1.3.1, 2.4.6)', () => {
-    const missing = PAGE_FILES.filter(p => !/<h1\b/.test(template(read(p)))).map(rel)
+    // ScreenHeader (design standard §8, D6) renders the page's h1 from its title.
+    const missing = PAGE_FILES.filter(p => !/<h1\b|<ScreenHeader\b/.test(template(read(p)))).map(rel)
     expect(missing).toEqual([])
   })
 })

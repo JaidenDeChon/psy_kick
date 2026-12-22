@@ -89,7 +89,6 @@
         size="lg"
         :loading="submitting"
         :disabled="!allRanked || submitting"
-        style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
         @click="submitRanking"
       >
         submit_ranking →
@@ -282,7 +281,7 @@ onMounted(async () => {
   border-radius: var(--psy-radius-lg);
   overflow: hidden;
   background: var(--psy-bg-panel);
-  transition: border-color 0.15s;
+  transition: border-color var(--psy-dur-fade);
 }
 
 .candidate-card.ranked {
@@ -330,7 +329,7 @@ onMounted(async () => {
   background: transparent;
   color: var(--psy-text-muted);
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  transition: border-color var(--psy-dur-fade), color var(--psy-dur-fade), background var(--psy-dur-fade);
 }
 
 .rank-btn:hover {

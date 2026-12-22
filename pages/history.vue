@@ -1,11 +1,8 @@
 <template>
   <section class="history-screen">
     <!-- Header -->
-    <div class="history-top">
-      <div>
-        <div class="screen-eyebrow">// the_record</div>
-        <h1 class="screen-title">session history</h1>
-      </div>
+    <ScreenHeader eyebrow="the_record" title="session history">
+      <template #aside>
       <div class="history-filters" role="group" aria-label="Filter sessions">
         <button
           v-for="f in filters"
@@ -19,7 +16,8 @@
           {{ f.label }} · {{ f.count }}
         </button>
       </div>
-    </div>
+      </template>
+    </ScreenHeader>
 
     <div v-if="loading" class="empty-state">loading_</div>
 
@@ -56,7 +54,7 @@
         <span class="col-self" aria-hidden="true">self</span>
         <span class="col-crowd">
           <span aria-hidden="true">crowd · vs 25%</span>
-          <button class="score-info" type="button" aria-label="what self and crowd mean" @click="showScoreInfo = true"><span aria-hidden="true">ⓘ</span></button>
+          <UButton color="neutral" variant="link" size="xs" square class="score-info" aria-label="what self and crowd mean" @click="showScoreInfo = true"><span aria-hidden="true">ⓘ</span></UButton>
         </span>
         <span class="col-pool" aria-hidden="true">pool</span>
       </div>
@@ -202,32 +200,6 @@ onMounted(async () => {
   padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px);
 }
 
-.history-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
-}
-
 .history-filters {
   display: flex;
   gap: 8px;
@@ -307,23 +279,8 @@ onMounted(async () => {
 .col-crowd { text-align: right; }
 .col-pool { text-align: center; }
 
-.score-info {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  color: var(--psy-text-faint);
-  /* 24×24 target (WCAG 2.5.8) */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  vertical-align: middle;
-}
-.score-info:hover { color: var(--psy-tan); }
+/* 24×24 target (WCAG 2.5.8) */
+.score-info { vertical-align: middle; padding: 0; min-width: 24px; min-height: 24px; justify-content: center; }
 
 .session-list {
   margin: 0;
@@ -341,7 +298,7 @@ onMounted(async () => {
   border-bottom: 1px solid var(--psy-line);
   text-decoration: none;
   color: inherit;
-  transition: background 0.12s;
+  transition: background var(--psy-dur-fade);
 }
 
 /* The reference link covers the whole row, so the row stays one big target. */

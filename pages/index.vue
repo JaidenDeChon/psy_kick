@@ -10,7 +10,7 @@
     </p>
 
     <div class="hero-actions">
-      <NuxtLink to="/sessions" class="begin-button">begin_session<span aria-hidden="true"> →</span></NuxtLink>
+      <UButton to="/sessions" color="secondary" size="xl" class="hero-cta">begin_session<span aria-hidden="true"> →</span></UButton>
       <span v-if="lastSession" class="hero-last">
         last · <span class="ref">{{ refA }}<span class="ref-dash">—</span>{{ refB }}</span> ·
         <span :class="lastSession.hit ? 'last-hit' : 'last-miss'">{{ lastSession.hit ? 'hit' : 'miss' }}</span>
@@ -31,6 +31,12 @@ const refB = computed(() => lastSession.value?.reference_number.split('—')[1] 
 </script>
 
 <style scoped>
+/* The home call to action keeps its hero size (the largest UButton is too small here). */
+.hero-cta {
+  padding: 14px 28px;
+  font-size: 15px;
+}
+
 .home-hero {
   min-height: 100%;
   display: flex;
@@ -81,24 +87,6 @@ const refB = computed(() => lastSession.value?.reference_number.split('—')[1] 
   gap: 20px;
   margin-top: 34px;
   flex-wrap: wrap;
-}
-
-.begin-button {
-  display: inline-block;
-  text-decoration: none;
-  background: var(--psy-signal-fill);
-  color: var(--psy-on-signal);
-  border: none;
-  padding: 16px 32px;
-  font-family: var(--psy-font-sans);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 2px;
-}
-
-.begin-button:hover {
-  background: var(--psy-signal-fill-hover);
 }
 
 .hero-last {

@@ -20,7 +20,7 @@
             <p class="eyebrow" :class="`eyebrow--${tone}`">// {{ eyebrow }}</p>
             <p class="title">{{ title }}<span class="blink psy-cursor-blink">_</span></p>
           </div>
-          <button class="close" type="button" aria-label="close" :disabled="closeDisabled" @click="open = false">×</button>
+          <UButton color="neutral" variant="outline" size="sm" square aria-label="close" :disabled="closeDisabled" @click="open = false">×</UButton>
         </div>
 
         <div class="terminal-body">
@@ -116,22 +116,4 @@ withDefaults(defineProps<{
   color: var(--psy-signal);
 }
 
-.close {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  color: var(--psy-text-muted);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:hover:not(:disabled) { color: var(--psy-text); border-color: var(--psy-text-faint); }
-.close:disabled { opacity: 0.6; cursor: default; }
 </style>

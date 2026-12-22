@@ -31,15 +31,12 @@
           size="lg"
           color="neutral"
           variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="showHelp = true"
         >
           wait, how do I do this?
         </UButton>
         <UButton
           size="lg"
-          variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="enter"
         >
           begin →
@@ -50,7 +47,6 @@
         variant="ghost"
         color="neutral"
         :loading="cancelling"
-        style="font-family: var(--psy-font-mono); letter-spacing: 0.06em; color: var(--psy-text-faint)"
         @click="cancelSession"
       >
         <span aria-hidden="true">✕ </span>cancel_session

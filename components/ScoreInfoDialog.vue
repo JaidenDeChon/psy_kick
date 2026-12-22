@@ -23,7 +23,7 @@
 
     <template #footer>
       <div class="score-foot">
-        <UButton variant="ghost" @click="open = false">Close</UButton>
+        <UButton color="neutral" variant="ghost" @click="open = false">close</UButton>
       </div>
     </template>
   </DialogShell>

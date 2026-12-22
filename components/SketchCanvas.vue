@@ -12,7 +12,7 @@
       class="sketch-canvas"
       :role="locked ? 'img' : undefined"
       :aria-label="canvasName"
-      :aria-describedby="locked ? undefined : descId"
+      :aria-describedby="locked ? undefined : [describedby, descId].filter(Boolean).join(' ')"
       :style="{ touchAction: 'none', cursor: locked ? 'default' : (activeTool === 'pen' ? 'crosshair' : 'cell') }"
       @pointerdown="onDown"
       @pointermove="onMove"
@@ -119,6 +119,8 @@ const props = withDefaults(defineProps<{
   size?: 'small' | 'normal'
   /** Accessible name, e.g. "Ideogram" or "Their sketch". */
   label?: string
+  /** Id of visible help text for this canvas (read before the drawing hint). */
+  describedby?: string
 }>(), {
   modelValue: () => [],
   locked: false,
@@ -395,7 +397,7 @@ onUnmounted(() => {
   background: transparent;
   color: var(--psy-text-muted);
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
+  transition: color var(--psy-dur-fade), border-color var(--psy-dur-fade);
   padding: 0;
 }
 
