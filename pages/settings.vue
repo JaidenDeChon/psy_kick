@@ -64,10 +64,11 @@
 
         <div class="card-body">
           <div class="field">
-            <label class="check" for="set-private">
-              <input id="set-private" v-model="isPrivate" type="checkbox" :disabled="savingPrivacy">
-              <span class="psy-field-label">private account</span>
-            </label>
+            <div class="switch-row">
+              <label class="psy-field-label" for="set-private">private account</label>
+              <USwitch id="set-private" v-model="isPrivate" aria-describedby="set-private-hint" :disabled="savingPrivacy" />
+            </div>
+            <p id="set-private-hint" class="psy-field-hint">{{ isPrivate ? 'on: only followers you approve see your results' : 'off: anyone who follows you sees your results' }}</p>
           </div>
         </div>
 
@@ -354,9 +355,8 @@ async function savePassword() {
 }
 
 .field { display: block; }
-.check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.check input { width: 16px; height: 16px; accent-color: var(--psy-signal); }
-.check .psy-field-label { margin: 0; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-row .psy-field-label { margin: 0; }
 
 .input {
   width: 100%;

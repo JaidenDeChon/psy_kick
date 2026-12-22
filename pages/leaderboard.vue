@@ -93,8 +93,8 @@
         </div>
 
         <!-- Follow requests to a private account (migration 009) -->
-        <div v-if="requests.length" class="requests" aria-labelledby="lb-requests-label">
-          <h3 id="lb-requests-label" class="requests-title">follow_requests · {{ requests.length }}</h3>
+        <section v-if="requests.length" class="requests" aria-labelledby="lb-requests-label">
+          <h3 id="lb-requests-label" class="label-mono requests-title">follow_requests · {{ requests.length }}</h3>
           <div v-for="r in requests" :key="r.follower_id" class="activity-item">
             <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(r.handle) }}</span>
             <div class="activity-body requests-body">
@@ -105,7 +105,7 @@
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         <div class="activity-feed">
           <div v-if="loading" class="lb-empty">loading_</div>
@@ -321,7 +321,7 @@ onMounted(async () => {
 
 .activity-feed { display: flex; flex-direction: column; }
 .requests { margin-bottom: 18px; }
-.requests-title { font-family: var(--psy-font-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--psy-text-faint); margin: 0 0 4px; }
+.requests-title { margin: 0 0 4px; }
 .requests-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .requests-actions { display: flex; gap: 8px; }
 .activity-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--psy-line); }

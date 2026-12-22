@@ -90,16 +90,10 @@
               >
             </div>
             <div class="field">
-              <label class="check" for="auth-private">
-                <input
-                  id="auth-private"
-                  v-model="isPrivate"
-                  type="checkbox"
-                  aria-describedby="auth-private-hint"
-                  :disabled="loading"
-                >
-                <span class="psy-field-label">private account</span>
-              </label>
+              <div class="switch-row">
+                <label class="psy-field-label" for="auth-private">private account</label>
+                <USwitch id="auth-private" v-model="isPrivate" aria-describedby="auth-private-hint" :disabled="loading" />
+              </div>
               <p id="auth-private-hint" class="hint">only followers you approve see your hits and misses · change it any time in settings</p>
             </div>
           </template>
@@ -373,9 +367,8 @@ watch(open, (isOpen) => {
 .input:focus { border-color: var(--psy-signal); box-shadow: 0 0 0 1px var(--psy-signal); }
 .input:disabled { opacity: 0.6; }
 
-.check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.check input { width: 16px; height: 16px; accent-color: var(--psy-signal); }
-.check .psy-field-label { margin: 0; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-row .psy-field-label { margin: 0; }
 
 .hint {
   margin-top: 6px;
