@@ -1,18 +1,26 @@
 <template>
   <div class="capture-screen">
-    <!-- Header: reference + stepper -->
-    <div class="capture-header">
-      <div class="ref-token" style="font-size: 18px; color: var(--psy-signal)">{{ referenceNumber }}</div>
-      <div class="stage-stepper">
-        <span
-          v-for="(stage, i) in stages"
-          :key="i"
-          class="stage-dot"
-          :class="{ active: currentStage === i, done: currentStage > i }"
-          :title="stage"
-        />
+    <!-- Header: reference, what to expect, save status + stepper -->
+    <header class="capture-header">
+      <div class="capture-header-main">
+        <div class="ref-token capture-ref">{{ referenceNumber }}</div>
+        <p class="capture-lead">
+          Every field is optional. Work top to bottom and note whatever comes to you. It saves as you go.
+        </p>
       </div>
-    </div>
+      <div class="capture-header-side">
+        <span class="save-status label-mono" :class="`save-status--${saveState}`" role="status">{{ saveLabel }}</span>
+        <div class="stage-stepper">
+          <span
+            v-for="(stage, i) in stages"
+            :key="i"
+            class="stage-dot"
+            :class="{ active: currentStage === i, done: currentStage > i }"
+            :title="stage"
+          />
+        </div>
+      </div>
+    </header>
 
     <!-- Capture cards — each grouping stands on its own; the separation does the
          work that section headings used to. Only genuine CRV terms are labelled. -->
@@ -22,11 +30,13 @@
         <div class="ideogram-row">
           <div class="field-col">
             <div class="field-label label-mono">ideogram_</div>
+            <p class="field-hint">Your first quick mark, made before you think about it.</p>
             <SketchCanvas v-model="form.ideogram" size="small" :locked="false" />
           </div>
 
           <div class="field-col">
             <div class="field-label label-mono">gestalt_</div>
+            <p class="field-hint">What kind of thing it feels like. Pick any that fit.</p>
             <div class="tag-group">
               <button
                 v-for="tag in GESTALT_TAGS"
@@ -44,6 +54,7 @@
 
       <!-- Sensory impressions -->
       <section class="psy-card capture-card">
+        <p class="field-hint field-hint--lead">A word or two for each sense. Skip any that don't come.</p>
         <div class="sensory-grid">
           <div v-for="field in SENSORY_FIELDS" :key="field.key" class="sensory-field">
             <label class="field-label label-mono">{{ field.label }}</label>
@@ -52,7 +63,7 @@
               :placeholder="field.placeholder"
               size="sm"
               variant="outline"
-              style="font-size: 13px"
+              class="capture-input"
               @input="scheduleSave"
             />
           </div>
@@ -63,6 +74,7 @@
       <section class="psy-card capture-card">
         <div class="field-block">
           <div class="field-label label-mono">dimensional_</div>
+          <p class="field-hint">Size, shape and space. Pick any that fit.</p>
           <div class="tag-group">
             <button
               v-for="tag in DIMENSIONAL_TAGS"
@@ -78,24 +90,20 @@
 
         <div class="field-block">
           <div class="field-label label-mono">sketch_</div>
+          <p class="field-hint">Draw what you perceive: shapes, layout, where things sit.</p>
           <SketchCanvas v-model="form.sketch" size="normal" :locked="false" />
         </div>
       </section>
 
       <!-- AOL — set aside, recorded separately -->
       <section class="psy-card capture-card">
-        <div class="label-mono" style="color: var(--psy-text-faint); font-style: italic; margin-bottom: 8px">
-          aol_log · set_aside
-        </div>
-        <p style="font-size: 12px; color: var(--psy-text-faint); font-style: italic; margin-bottom: 10px">
-          Dump analytic guesses here to clear them from your mind. They are recorded separately.
-        </p>
+        <div class="field-label label-mono">aol_log · set_aside</div>
+        <p class="field-hint">Dump analytic guesses here to clear them from your mind. They are recorded separately.</p>
         <UTextarea
           v-model="aolText"
-          class="w-full"
+          class="w-full capture-input capture-input--aside"
           placeholder="lighthouse, mountain, machinery…"
           :rows="3"
-          style="font-size: 13px; font-style: italic; color: var(--psy-text); resize: none"
           @input="scheduleSave"
         />
       </section>
@@ -103,12 +111,12 @@
       <!-- Notes -->
       <section class="psy-card capture-card">
         <div class="field-label label-mono">notes_</div>
+        <p class="field-hint">Anything else worth keeping.</p>
         <UTextarea
           v-model="form.notes"
-          class="w-full"
+          class="w-full capture-input"
           placeholder="any other observations…"
           :rows="3"
-          style="font-size: 13px; resize: none"
           @input="scheduleSave"
         />
       </section>
@@ -121,15 +129,14 @@
         variant="ghost"
         color="neutral"
         :disabled="cancelling"
-        style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
+        class="mono-action"
         @click="showCancelModal = true"
       >
         ✕ cancel_session
       </UButton>
       <UButton
         size="lg"
-        class="lock-btn"
-        style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
+        class="mono-action"
         @click="showLockModal = true"
       >
         ▩ lock_session
@@ -145,13 +152,13 @@
       :dismissible="!locking"
       :close-disabled="locking"
     >
-      <div style="display: flex; flex-direction: column; gap: 14px">
-        <p style="font-size: 14px; color: var(--psy-text-muted)">
+      <div class="dialog-stack">
+        <p class="dialog-copy">
           All drawings and notes become permanently read-only. You'll rank the candidates, then the target image is revealed.
         </p>
-        <div class="psy-panel" style="padding: 12px">
-          <p class="ref-token" style="font-size: 16px; color: var(--psy-signal)">{{ referenceNumber }}</p>
-          <p class="label-mono" style="margin-top: 8px; color: var(--psy-text-muted)">
+        <div class="psy-panel dialog-summary">
+          <p class="ref-token dialog-ref">{{ referenceNumber }}</p>
+          <p class="label-mono dialog-meta">
             {{ fieldCount }} fields captured · sketch {{ hasSketch ? 'included' : 'empty' }}
           </p>
         </div>
@@ -165,7 +172,7 @@
           <UButton
             :loading="locking"
             color="error"
-            style="font-family: var(--psy-font-mono); letter-spacing: 0.05em"
+            class="mono-action"
             @click="lockAndJudge"
           >
             ▩ lock &amp; judge
@@ -183,7 +190,7 @@
       :dismissible="!cancelling"
       :close-disabled="cancelling"
     >
-      <p style="font-size: 14px; color: var(--psy-text-muted)">
+      <p class="dialog-copy">
         This session and everything captured so far will be permanently discarded. The target is never revealed.
       </p>
 
@@ -195,7 +202,7 @@
           <UButton
             :loading="cancelling"
             color="error"
-            style="font-family: var(--psy-font-mono); letter-spacing: 0.05em"
+            class="mono-action"
             @click="cancelSession"
           >
             ✕ discard
@@ -204,8 +211,6 @@
       </template>
     </DialogShell>
 
-    <!-- Save indicator -->
-    <div v-if="saving" class="save-indicator label-mono">saving_</div>
   </div>
 </template>
 
@@ -222,7 +227,14 @@ const showLockModal = ref(false)
 const showCancelModal = ref(false)
 const locking = ref(false)
 const cancelling = ref(false)
-const saving = ref(false)
+// Autosave status shown in the header: idle (nothing typed yet), saving, saved, error.
+const saveState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
+const saveLabel = computed(() => ({
+  idle: 'saves_as_you_go',
+  saving: 'saving_',
+  saved: 'saved',
+  error: 'not_saved · retrying',
+})[saveState.value])
 const currentStage = ref(0)
 const stages = ['gestalt', 'sensory', 'form']
 
@@ -233,8 +245,8 @@ const SENSORY_FIELDS = [
   { key: 'texture', label: 'texture_', placeholder: 'rough, smooth, soft…' },
   { key: 'temp',    label: 'temp_',    placeholder: 'hot, cold, cool…' },
   { key: 'sound',   label: 'sound_',   placeholder: 'loud, silent, hum…' },
-  { key: 'smell',   label: 'smell_',   placeholder: 'any impression…' },
-  { key: 'taste',   label: 'taste_',   placeholder: 'any impression…' },
+  { key: 'smell',   label: 'smell_',   placeholder: 'smoky, fresh, salty…' },
+  { key: 'taste',   label: 'taste_',   placeholder: 'sweet, bitter, metallic…' },
 ]
 
 const form = reactive({
@@ -283,8 +295,9 @@ function scheduleSave() {
   saveTimer = setTimeout(save, 1500)
 }
 
-async function save() {
-  saving.value = true
+/** retry: on failure, try again in 5 s (off for the final save before lock or leaving). */
+async function save(retry = true) {
+  saveState.value = 'saving'
   try {
     await apiFetch(`/api/session/${sessionId}/impressions`, {
       method: 'PATCH',
@@ -302,10 +315,15 @@ async function save() {
         notes: form.notes,
       },
     })
+    saveState.value = 'saved'
   }
-  catch { /* non-fatal */ }
-  finally {
-    saving.value = false
+  catch {
+    // Non-fatal: say so in the header and try again shortly.
+    saveState.value = 'error'
+    if (retry) {
+      if (saveTimer) clearTimeout(saveTimer)
+      saveTimer = setTimeout(save, 5000)
+    }
   }
 }
 
@@ -318,7 +336,7 @@ async function lockAndJudge() {
   try {
     // Final save first
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
-    await save()
+    await save(false)
 
     await apiFetch(`/api/session/${sessionId}/lock`, { method: 'POST' })
     await router.push(`/session/${sessionId}/judge`)
@@ -357,7 +375,11 @@ function handleBeforeUnload(e: BeforeUnloadEvent) {
   e.returnValue = ''
 }
 onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload))
-onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnload))
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+  // Flush a pending edit once (no retry loop) when leaving the page.
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; void save(false) }
+})
 
 // ── Load existing session data ─────────────────────────────────────────────────
 onMounted(async () => {
@@ -410,11 +432,48 @@ onMounted(async () => {
 
 .capture-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
   padding-bottom: 16px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--psy-line);
+}
+
+.capture-header-main { min-width: 0; }
+
+.capture-ref {
+  font-size: 18px;
+  color: var(--psy-signal);
+}
+
+/* One line of orientation: nothing is required, order matters, it autosaves. */
+.capture-lead {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--psy-text-muted);
+}
+
+.capture-header-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  padding-top: 6px;
+}
+
+/* Autosave status — always present so "saved" is visible, not just "saving". */
+.save-status {
+  font-size: 10px;
+  color: var(--psy-text-faint);
+}
+.save-status--saving { animation: psy-blink 1s step-end infinite; }
+.save-status--error { color: var(--psy-locked-fg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .save-status--saving { animation: none; }
 }
 
 .stage-stepper {
@@ -480,6 +539,21 @@ onMounted(async () => {
   display: block;
 }
 
+/* Persistent help under a label. Placeholders only show examples and vanish
+   on typing, so anything a viewer needs to know goes here instead. */
+.field-hint {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--psy-text-muted);
+}
+
+.field-hint--lead { margin: 0 0 16px; }
+
+/* Sensory inputs and the two text areas share one text size. */
+.capture-input { font-size: 13px; }
+.capture-input--aside { font-style: italic; }
+
 .ideogram-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -528,8 +602,10 @@ onMounted(async () => {
 
 .tag-chip.selected {
   border-color: var(--psy-tan);
-  color: var(--psy-tan);
-  background: rgba(154, 123, 58, 0.08);
+  box-shadow: inset 0 0 0 1px var(--psy-tan);
+  color: var(--psy-text-highlighted);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--psy-tan) 20%, transparent);
 }
 
 .lock-row {
@@ -540,11 +616,33 @@ onMounted(async () => {
   margin-top: 24px;
 }
 
-/* Give lock button the locked/red treatment without overriding NuxtUI with raw styles */
-:deep(.lock-btn) {
-  --ui-color-primary-500: var(--psy-locked);
-  --ui-color-primary-600: #a83f2a;
-  --ui-color-primary-400: var(--psy-locked-fg);
+/* Mono action labels on Nuxt UI buttons (was repeated inline on each one). */
+.mono-action {
+  font-family: var(--psy-font-mono);
+  letter-spacing: 0.06em;
+}
+
+.dialog-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dialog-copy {
+  font-size: 14px;
+  color: var(--psy-text-muted);
+}
+
+.dialog-summary { padding: 12px; }
+
+.dialog-ref {
+  font-size: 16px;
+  color: var(--psy-signal);
+}
+
+.dialog-meta {
+  margin-top: 8px;
+  color: var(--psy-text-muted);
 }
 
 .modal-footer-btns {
@@ -554,12 +652,16 @@ onMounted(async () => {
   width: 100%;
 }
 
-.save-indicator {
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
-  font-size: 10px;
-  color: var(--psy-text-faint);
-  animation: psy-blink 1s step-end infinite;
+/* Field widths follow the content: one-word sensory answers need ~150px, so
+   three columns only where they fit; the ideogram pad needs the full width on
+   phones. */
+@media (max-width: 640px) {
+  .sensory-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 540px) {
+  .ideogram-row { grid-template-columns: 1fr; }
+  .capture-header { flex-direction: column; gap: 10px; }
+  .capture-header-side { padding-top: 0; }
 }
 </style>
