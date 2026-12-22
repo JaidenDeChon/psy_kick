@@ -69,7 +69,7 @@ All colours come from tokens in `assets/css/main.css`. Fix contrast by changing 
 | `--ui-text-muted` | secondary text | 6.6 / 5.8 | 8.6 / 6.7 |
 | `--ui-text-dimmed` (`--psy-text-faint`) | the quietest text allowed | 5.4 / 4.8 (`#675E4F`) | 6.1 / 4.75 (`#9C927C`) |
 | `--ui-primary` (`--psy-tan`) | tan labels, terms, tan-filled buttons | 6.1 / 5.5 (primary-700) | 8.2 / 6.3 (primary-400) |
-| `--psy-locked-text` | errors, irreversible warnings | 5.1 / 4.5 (`#A8412D`) | 6.3 / 4.9 (`--psy-locked-fg`) |
+| `--psy-locked-text` | the only colour for error and warning text, app-wide **(tested)** | 5.1 / 4.5 (`#A8412D`) | 6.3 / 4.9 (`--psy-locked-fg`) |
 | `--psy-hit` | hit results | 5.4 / 4.8 (`#296B3E`) | 6.4 / 5.0 (`#4FA86A`) |
 | `--psy-miss` | miss results (= dimmed) | 5.4 / 4.8 | 6.1 / 4.75 |
 
@@ -107,7 +107,7 @@ Announce changes that happen without a page load, through a live region that's a
 
 - Loading placeholders (`loading_`) are `role="status"`.
 - Rank changes on judge and review_others are announced, including a rank that moves off another candidate ("Candidate 2 ranked #1. Candidate 3 is now unranked.").
-- The capture autosave indicator is a polite `role="status"`.
+- The capture page's save status (in the worksheet header) is a polite `role="status"`.
 - The reveal page announces "Target revealed." when the image appears.
 - The how_this_works step counter reads "Step 2 of 8".
 - Errors are `role="alert"` (§4).

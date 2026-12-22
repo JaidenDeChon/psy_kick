@@ -9,15 +9,14 @@
     "preview": "nuxt preview",
     "test": "bun test tests",
     "test:db": "supabase/tests/security/run.sh",
+    "test:a11y": "bun test tests/accessibility.test.ts",
     "postinstall": "nuxt prepare",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
     "seed": "bun run scripts/seed-targets.ts",
-    "seed:upload": "bun run scripts/upload-seed.ts",
-    "test": "bun test",
-    "test:a11y": "bun test tests/accessibility.test.ts"
+    "seed:upload": "bun run scripts/upload-seed.ts"
   },
   "dependencies": {
     "@nuxt/fonts": "^0.14.0",
