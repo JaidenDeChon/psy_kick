@@ -2,7 +2,7 @@
 
 Full review of the app, the Supabase project (`psy_kick`), and the GitHub repository, against [the security standard](../security-standard.md) written alongside it. Format follows the PR-audit protocol's summary (JaidenDeChon/PR-audits-and-workflows).
 
-**Verdict: 4 blockers and 9 should-fix items found; all 13 are fixed in this PR's code and migration 008. 6 items need the owner's settings or decision.**
+**Verdict: 4 blockers and 10 should-fix items found; 14 are fixed in this PR (code, migration 008, dependency upgrade). 5 items need the owner's settings or decision.**
 
 ## How it was tested
 
@@ -30,7 +30,7 @@ Full review of the app, the Supabase project (`psy_kick`), and the GitHub reposi
 | 13 | Should fix | Repo hygiene: public repo with no CI, no Dependabot config, no `SECURITY.md`, a production migration missing from the repo | repo | Fixed: CI (build, unit tests, DB attack tests), Dependabot, `SECURITY.md`, migration 7 restored |
 | 14 | Consider | `follow` matched usernames with ILIKE unescaped, so `_` and `%` worked as wildcards | `server/api/network/follow.post.ts` | Fixed |
 | 15 | Consider | `is_cloud_verified` and the trigger functions were executable over the REST API by `anon`; trigger functions had a mutable `search_path` (Supabase advisor) | migrations 003, 006 | Fixed in migration 008 |
-| 16 | Should fix | `bun audit`: 137 advisories (8 critical, 70 high). Nearly all are dev or build tooling (Nuxt devtools, Vite dev server, tar, simple-git, shell-quote); a few reach the runtime (Vue SSR, devalue, seroval) | `bun.lock` | **Open: needs the owner's yes to upgrade** |
+| 16 | Should fix | `bun audit`: 137 advisories (8 critical, 70 high). Nearly all were dev or build tooling (Nuxt devtools, Vite dev server, tar, simple-git, shell-quote); a few reached the runtime (Vue SSR, devalue, seroval) | `bun.lock` | Fixed (owner's yes, Dec 22): `bun update` within existing ranges (Nuxt 4.7.1, Vue 3.5.48, @nuxt/ui 4.13.3, supabase-js 2.121.0). 25 left, none critical, all build-time only: `tar` (held below v8 by `@mapbox/node-pre-gyp`), `minimatch` via `archiver`, `esbuild` dev server on Windows |
 | 17 | Should fix | GitHub settings: no ruleset or branch protection on `main`, private vulnerability reporting off; secret scanning and Dependabot alerts couldn't be read (not visible to this integration) | repo settings | **Open: owner only (§8)** |
 | 18 | Should fix | Supabase Auth: leaked-password protection off, too few MFA options (advisor); redirect allow-list not visible from here | Supabase dashboard | **Open: owner only (§9)** |
 | 19 | Consider | `public.rls_auto_enable()` (made by the dashboard, not a migration) is executable by `anon`/`authenticated`. It is an event-trigger function, so calling it over RPC errors, but it should be closed | Supabase | **Open: owner's call** |
@@ -51,6 +51,6 @@ The capture form (`pages/session/[id]/capture.vue`, saved by `PATCH /api/session
 
 ## Not checked
 
-Live HTTP headers and the deployed API (not reachable from the test environment), Netlify environment variables and deploy settings, Supabase Auth settings beyond what the advisor reports, GitHub secret scanning, Dependabot alert status, Actions settings and collaborators (not readable through this integration), and a full type check (needs the project's packages installed, which waits on the owner; CI runs it).
+Live HTTP headers and the deployed API (not reachable from the test environment), Netlify environment variables and deploy settings, Supabase Auth settings beyond what the advisor reports, GitHub secret scanning, Dependabot alert status, Actions settings and collaborators (not readable through this integration), and the live CSP's report-only console output.
 
 Standard: [docs/security/security-standard.md](../security-standard.md)

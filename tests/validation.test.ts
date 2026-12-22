@@ -93,7 +93,7 @@ describe('parseAol / parseNotes', () => {
 
 describe('ids, usernames, redirects, LIKE escaping', () => {
   test('uuid', () => {
-    expect(parseUuid('CA000000-0000-0000-0000-000000000001')).toBe(ids[0])
+    expect(parseUuid('CA000000-0000-0000-0000-000000000001')).toBe(ids[0]!)
     expect(() => parseUuid("x' or 1=1")).toThrow(ValidationError)
     expect(() => parseUuid(undefined)).toThrow(ValidationError)
   })
