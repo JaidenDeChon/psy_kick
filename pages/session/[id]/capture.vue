@@ -87,7 +87,7 @@
           color="primary"
           size="sm"
           class="sense-tabs"
-          :ui="{ list: 'overflow-x-auto', trigger: 'font-[family-name:var(--psy-font-mono)] tracking-[0.06em]' }"
+          :ui="{ trigger: 'font-[family-name:var(--psy-font-mono)] tracking-[0.06em]' }"
         >
           <template #trailing="{ item }">
             <span v-if="form.sensory[String(item.value)]" class="sense-filled">
