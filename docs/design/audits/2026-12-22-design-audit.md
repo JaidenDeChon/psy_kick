@@ -55,7 +55,7 @@ Seen live on psy-kick.me at 1280 px and 500 px, light and dark. The flow: refere
 | W10 | In the way | **The sensory card is the densest block** (six fields) though most sessions fill only a few. | All six senses as tabs, one field at a time; a tab with an answer shows a tan dot. | D2, fixed |
 | W11 | Taste | **Two cards for two optional text areas.** AOL and notes each take a full card with 28 px padding, adding a screen of scroll on phones. | One "set aside" card with both. | D3, fixed |
 | W12 | In the way | **Lock action colour disagrees with itself.** Trigger tan (by accident, W8), confirm red (`color="error"`). Locking completes the session; red reads as destructive. | Tan primary for both, keep the warn tone and "irreversible" eyebrow. | D5, fixed |
-| W13 | Should fix | **`alert()` on lock/cancel failure** (`capture.vue:328`, `:346` on main). | Inline error in the dialog body in `--psy-locked-fg`. | Open, small follow-up |
+| W13 | Should fix | **`alert()` on lock/cancel failure** (`capture.vue:328`, `:346` on main). | Inline error in the dialog body in `--psy-locked-text`, announced. | Fixed |
 | W14 | Taste | **10 px uppercase labels** with 0.18em tracking are hard to scan down a long form. | `.psy-field-label` at 11 px, shared by every form field (worksheet, settings, sign-in, reset). | D9, fixed |
 | W15 | Taste | **Session-flow pages use their own padding** (`24px 20px 80px`) instead of the screen rhythm; the worksheet starts tight to the top on desktop. | Fine for a focused flow; documented in the standard as the session-flow layout. | Accepted |
 
@@ -109,27 +109,39 @@ R1 above is the only item at this level outside the worksheet.
 | D2 | The six senses are tabs, one field at a time; a filled sense shows a tan dot | `capture.vue` |
 | D3 | AOL log and notes share one "set aside" card | `capture.vue` |
 | D4 | Every action is a `UButton`; mono label, tracking and radius set once in `app.config.ts`; seven hand-built button families and 13 inline mono styles removed | 17 files |
-| D5 | Lock trigger and confirm are tan; light `--psy-tan` is now primary-600 so the fill is 4.61:1 | `capture.vue`, `main.css` |
+| D5 | Lock trigger and confirm are tan; with PR #5's primary-700 the fill is 7.3:1 | `capture.vue` |
 | D6 | `components/ScreenHeader.vue` on sessions, settings, history, leaderboard, stats, review_others | 7 files |
-| D7 | Token changes so every pair meets AA in both themes (table below); tan text now uses `--psy-tan-text` (28 places), blue fills `--psy-signal-fill` + `--psy-on-signal` | `main.css` + call sites |
+| D7 | Every pair meets AA in both themes (table below), using PR #5's token values; blue fills use `--psy-signal-fill` + `--psy-on-signal`; red text uses `--psy-locked-text` | `main.css` + call sites |
 | D8 | `--psy-dur-motion` (300 ms) and `--psy-dur-fade` (100 ms); all screen transitions snapped; Nuxt UI modal, tabs and switch set in `app.config.ts`; Tailwind's default transition 100 ms; illustrations untouched | `main.css`, `app.config.ts`, 9 files |
 | D9 | `.psy-field-label` (11 px) and `.psy-field-hint` in `main.css`, used by every form field | `main.css`, 4 files |
 
 ### Contrast pairs that failed and their fix (D7)
 
-| Pair | Before | After | Fix |
+The accessibility PR (#5) fixed the same pairs with slightly different values, and Jaiden kept those; this PR uses them.
+
+| Pair | Before | After | Fix (PR #5 values) |
 |---|---|---|---|
-| Light faint text (`--ui-text-dimmed`) on panel | 2.92 | 4.55 | `#8A8068` → `#6B614F` |
-| Dark faint text on panel | 2.87 | 4.51 | `#766D5E` → `#978E7C` |
-| Light tan as text on base | 3.35 | 6.14 | new `--psy-tan-text` (primary-700) |
-| Light filled tan with paper text | 3.54 | 4.61 | `--ui-primary` primary-500 → 600 |
-| Light hit green as text | 2.47 | 4.53 (panel) | `--psy-hit` → `#2C6F42` |
-| Light locked/error text (`--psy-locked-fg`) | 2.50 | 4.53 (panel) | → `#A8412D` |
+| Light faint text (`--ui-text-dimmed`) on panel | 2.92 | 4.77 | `#8A8068` → `#675E4F` |
+| Dark faint text on panel | 2.87 | 4.75 | `#766D5E` → `#9C927C` |
+| Light tan as text on base | 3.35 | 6.14 | `--ui-primary` primary-500 → 700 |
+| Light filled tan with paper text | 3.54 | 6.47 | same |
+| Light hit green as text | 2.47 | 4.80 (panel) | `--psy-hit` → `#296B3E` |
+| Light locked/error text | 2.50 | 4.53 (panel) | new `--psy-locked-text` `#A8412D`, used for all error text |
 | Light error button, white on red-500 | 3.81 | 4.77 | `--ui-error` → red-600 |
-| Dark white on signal-500 fill | 3.98 | 5.52 | fills use signal-600 (`--psy-signal-fill`) |
-| Control borders (`--ui-border-accented`) vs surfaces | 2.03 light, 1.55 dark | 3.02 both | `#BCAF8E` → `#8F846B`, `#3A352E` → `#6B6458` |
+| Dark white on signal-500 fill | 3.98 | 5.52 | fills use `--psy-signal-fill` (signal-600) |
+| Form field edges vs surfaces | 2.03 light, 1.55 dark | 3.20 light, 4.52 dark | new `--psy-field-border` (neutral-400), applied globally |
 
 The full table of passing pairs is in the standard, §2. One limit is kept as a rule: signal-blue text doesn't go on `--psy-bg-panel`.
+
+### Built on the security and accessibility PRs
+
+PR #3 now contains PR #4 (security) and PR #5 (accessibility), merged in that order, so the three can land together. Where they met, Jaiden's calls (standard, end of Decisions) are applied:
+
+- **W13 is fixed:** a failed final save or lock shows the server's message inside the lock dialog as an alert; a failed cancel does the same in its dialog. No `alert()` is left on the worksheet.
+- Autosave tells a refused save (server message in the header, no retry) from a network failure (retries).
+- One announced save status in the header with the four-blink cursor; PR #5's bottom-corner indicator is gone.
+- Every worksheet field is defined once in `FIELDS` / `SENSORY_FIELDS` with its label, name, hint, example and limit; hints are tied with `aria-describedby` (the two sketch pads too, through a new `describedby` prop on `SketchCanvas`).
+- Where PR #5 restyled hand-built buttons, its attributes (`aria-current`, `aria-expanded`, `aria-describedby`, hidden glyphs, live regions) moved onto the `UButton`s from D4.
 
 ## Notes for the accessibility audit
 
