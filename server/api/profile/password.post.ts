@@ -1,6 +1,8 @@
 import { getServerUser, accountHasPassword } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
 import { verifyPassword } from '../../utils/verify-password'
+import { internalError } from '../../utils/http'
+import { LIMITS } from '../../utils/validation'
 
 /**
  * Set or change the current user's password. Accounts that already have one must
@@ -14,9 +16,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, message: 'Sign in to set a password.' })
   }
 
-  const { currentPassword, newPassword } = await readBody(event)
+  const { currentPassword, newPassword } = (await readBody(event)) ?? {}
   if (typeof newPassword !== 'string' || newPassword.length < 6) {
     throw createError({ statusCode: 400, message: 'New password must be at least 6 characters.' })
+  }
+  if (newPassword.length > LIMITS.passwordChars) {
+    throw createError({ statusCode: 400, message: `New password must be at most ${LIMITS.passwordChars} characters.` })
   }
 
   if (accountHasPassword(user)) {
@@ -28,7 +33,7 @@ export default defineEventHandler(async (event) => {
   const db = useServiceRoleClient()
   const { error } = await db.auth.admin.updateUserById(user.id, { password: newPassword })
   if (error) {
-    throw createError({ statusCode: 500, message: `Failed to update password: ${error.message}` })
+    internalError('profile/password', error)
   }
 
   return { ok: true }

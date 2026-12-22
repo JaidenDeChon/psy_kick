@@ -1,6 +1,7 @@
 import { getServerUser } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
 import { generateReferenceNumber } from '../../utils/handles'
+import { internalError } from '../../utils/http'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
@@ -89,7 +90,7 @@ export default defineEventHandler(async (event) => {
     .single()
 
   if (sessionErr || !session) {
-    throw createError({ statusCode: 500, message: `Failed to create session: ${sessionErr?.message}` })
+    internalError('session/begin', sessionErr)
   }
 
   // Randomise slot order for all 4 candidates
@@ -107,7 +108,8 @@ export default defineEventHandler(async (event) => {
 
   const { error: candErr } = await db.from('session_candidates').insert(candidateRows)
   if (candErr) {
-    throw createError({ statusCode: 500, message: `Failed to insert candidates: ${candErr.message}` })
+    await db.from('sessions').delete().eq('id', session.id) // don't strand a session with no candidates
+    internalError('session/begin', candErr)
   }
 
   // Initialise perception + aol rows

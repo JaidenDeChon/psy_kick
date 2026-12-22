@@ -7,6 +7,8 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "test": "bun test tests",
+    "test:db": "supabase/tests/security/run.sh",
     "postinstall": "nuxt prepare",
     "db:start": "supabase start",
     "db:stop": "supabase stop",

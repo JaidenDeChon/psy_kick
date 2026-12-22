@@ -1,6 +1,7 @@
 import { getServerUser } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
 import { computeStats } from '../../utils/scoring'
+import { internalError } from '../../utils/http'
 
 // Operators need at least this many crowd-scored (quorum-met) sessions to appear
 // publicly on the board. Until then their rate is "held" — shown only to them.
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
   const { data, error } = await db
     .from('leaderboard_stats')
     .select('user_id, handle, n_eligible, n_crowd_hits')
-  if (error) throw createError({ statusCode: 500, message: `Failed to load leaderboard: ${error.message}` })
+  if (error) internalError('network/leaderboard', error)
 
   const all = (data ?? []).map(withStats)
   // Rank by Wilson lower bound; tie-break on raw rate then sample size.

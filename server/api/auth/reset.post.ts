@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { useServiceRoleClient } from '../../utils/supabase'
+import { throttleAuth, validate } from '../../utils/http'
+import { parseIdentity, safeResetRedirect } from '../../utils/validation'
 
 /**
  * Send a password-reset link for a username OR email. Resolves username→email
@@ -7,10 +9,12 @@ import { useServiceRoleClient } from '../../utils/supabase'
  * exists (no enumeration).
  */
 export default defineEventHandler(async (event) => {
-  const { identity, redirectTo } = await readBody(event)
-  if (typeof identity !== 'string' || !identity) {
-    throw createError({ statusCode: 400, message: 'identity is required' })
-  }
+  const body = await readBody(event)
+  const identity = validate(() => parseIdentity(body?.identity))
+  // Only this site's own /auth/reset page may receive the recovery link (§5.3).
+  const redirectTo = safeResetRedirect(body?.redirectTo, getRequestHost(event))
+
+  await throttleAuth(event, 'reset', identity)
 
   const config = useRuntimeConfig()
 
@@ -29,7 +33,7 @@ export default defineEventHandler(async (event) => {
       auth: { persistSession: false, autoRefreshToken: false },
     })
     const { error } = await anon.auth.resetPasswordForEmail(email, {
-      redirectTo: typeof redirectTo === 'string' ? redirectTo : undefined,
+      redirectTo,
     })
     // Stay enumeration-safe to the client (always { ok: true }), but don't fly
     // blind: a swallowed error here is why a rate-limit (429) or SMTP failure
