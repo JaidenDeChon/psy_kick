@@ -70,12 +70,15 @@
   --psy-signal-800: #003575;
   --psy-signal-900: #00204A;
 
-  /* ---- status (light values; .dark overrides below). All text uses pass
-     WCAG AA 4.5:1 on --psy-bg, --psy-bg-base and --psy-bg-panel. */
-  --psy-locked:    #A8412D;
-  --psy-locked-fg: #A8412D;
-  --psy-hit:       #2C6F42;
-  --psy-miss:      var(--ui-text-dimmed);
+  /* ---- status
+     --psy-locked / --psy-locked-fg are fills and accents. Text in the locked
+     (error / irreversible) register uses --psy-locked-text, which meets 4.5:1
+     in both modes (docs/development/accessibility.md §6). */
+  --psy-locked:      #C2503A;
+  --psy-locked-fg:   #E0795F;
+  --psy-locked-text: #A8412D;   /* 5.1:1 on bg-base, 4.5:1 on bg-panel */
+  --psy-hit:         #296B3E;   /* light: 5.4:1 on bg-base (was #4FA86A, 2.5:1) */
+  --psy-miss:        var(--ui-text-dimmed);
 
   /* =========================================================================
      RADIUS
@@ -90,16 +93,16 @@
   --ui-bg-accented:      #E7DEC8;
   --ui-bg-inverted:      #1A1613;
   --ui-border:           #D2C7AC;
-  --ui-border-accented:  #8F846B;   /* control borders (inputs, chips, outline buttons): 3:1 on bg/base/elevated; was #BCAF8E */
+  --ui-border-accented:  #BCAF8E;
   --ui-border-inverted:  #1A1613;
   --ui-text:             #1A1613;
   --ui-text-muted:       #5A5142;
   --ui-text-toned:       #3F382D;
-  --ui-text-dimmed:      #6B614F;   /* was #8A8068 (3.3:1 on cards); now 4.5:1+ on every surface */
+  --ui-text-dimmed:      #675E4F;   /* 5.4:1 on bg-base, 4.8:1 on bg-panel (was #8A8068, 3.3:1) */
   --ui-text-highlighted: #0E0C0B;
-  --ui-primary:          var(--ui-color-primary-600);   /* was 500; tan fills now pass 4.5:1 with paper/white text */
+  --ui-primary:          var(--ui-color-primary-700);   /* 6.1:1 as text on bg-base (500 was 3.4:1) */
   --ui-secondary:        var(--psy-signal-600);
-  --ui-error:            var(--ui-color-error-600);     /* red-500 + white was 3.8:1 */
+  --ui-error:            var(--ui-color-error-600);     /* white button text 4.8:1 (500 was 3.8:1) */
 
   /* ---- psy_kick semantic aliases */
   --psy-bg:         var(--ui-bg);
@@ -112,11 +115,19 @@
   --psy-text-muted:      var(--ui-text-muted);
   --psy-text-faint:      var(--ui-text-dimmed);
   --psy-text-highlighted:var(--ui-text-highlighted);  /* brightest read — headings, wordmark (flips per mode) */
-  --psy-tan:        var(--ui-primary);              /* fills, borders, rules */
-  --psy-tan-text:   var(--ui-color-primary-700);    /* tan as text: 5.4:1+ on every light surface */
-  --psy-signal:     var(--psy-signal-600);          /* signal text, rules, glow */
-  --psy-signal-fill:var(--psy-signal-600);          /* signal as a filled background */
-  --psy-on-signal:  #FFFFFF;                        /* text on --psy-signal-fill: 5.5:1 */
+  --psy-tan:        var(--ui-primary);
+  --psy-signal:     var(--psy-signal-600);
+  /* Filled signal surfaces (primary CTAs, #1 rank) carry white text, so the
+     fill stays at 600 in both modes (5.5:1). --psy-signal is for text, borders
+     and icons only. */
+  --psy-signal-fill:       var(--psy-signal-600);
+  --psy-signal-fill-hover: var(--psy-signal-700);
+  --psy-on-signal:         #FFFFFF;
+  /* Boundary of a form field or switch: 3:1 against every surface it sits on
+     (WCAG 1.4.11). Decorative rules stay on --psy-line / --psy-line-strong. */
+  --psy-field-border: var(--ui-color-neutral-400);
+  /* The one focus ring (WCAG 2.4.7): 2px solid, 2px offset. */
+  --psy-focus:        var(--psy-signal);
   --psy-signal-glow:rgba(0, 99, 219, 0.28);
   --psy-signal-wash:rgba(0, 123, 255, 0.08);
 
@@ -126,7 +137,7 @@
   --psy-shadow-sm: 0 1px 2px rgba(40, 30, 15, 0.08);
   --psy-shadow-md: 0 6px 22px rgba(40, 30, 15, 0.12);
 
-  /* Motion (decision D8, standard §5). Two speeds for screen UI:
+  /* Motion (decision D8, standard §6). Two speeds for screen UI:
      --psy-dur-motion for anything that moves or resizes an element,
      --psy-dur-fade for colour changes, fades and anything that doesn't move.
      The how-to illustration loops keep their own timing. */
@@ -143,24 +154,23 @@
   --ui-bg-accented:      #2C2823;
   --ui-bg-inverted:      #ECE4D2;
   --ui-border:           #2C2823;
-  --ui-border-accented:  #6B6458;   /* 3:1 on bg/base/elevated; was #3A352E */
+  --ui-border-accented:  #3A352E;
   --ui-border-inverted:  #ECE4D2;
   --ui-text:             #ECE4D2;
   --ui-text-muted:       #B8AE99;
   --ui-text-toned:       #CFC4AE;
-  --ui-text-dimmed:      #978E7C;   /* was #766D5E (2.9:1 on panel) */
+  --ui-text-dimmed:      #9C927C;   /* 6.1:1 on bg-base, 4.75:1 on bg-panel (was #766D5E, 3.7:1) */
   --ui-text-highlighted: #FFFFFF;
   --ui-primary:          var(--ui-color-primary-400);
   --ui-secondary:        var(--psy-signal-500);
+  --ui-error:            var(--ui-color-error-400);
+
+  --psy-locked-text: var(--psy-locked-fg);   /* 6.3:1 on bg-base */
+  --psy-hit:         #4FA86A;
 
   --psy-bg-base:    #131110;
   --psy-bg-inset:   #0E0C0B;
-  --psy-tan-text:   var(--ui-color-primary-400);
   --psy-signal:     var(--psy-signal-500);
-  --psy-signal-fill:var(--psy-signal-600);          /* white on signal-500 is 4.0:1, on 600 5.5:1 */
-  --psy-locked:     #E0795F;                        /* used as text: 6.3:1 on base */
-  --psy-locked-fg:  #E0795F;
-  --psy-hit:        #4FA86A;
   --psy-signal-glow:rgba(0, 123, 255, 0.55);
   --psy-signal-wash:rgba(0, 123, 255, 0.14);
 
@@ -178,9 +188,59 @@
 @keyframes psy-breath { 0%,100% { transform: scale(.72); opacity:.45 } 50% { transform: scale(1); opacity:1 } }
 @keyframes psy-ring   { 0% { transform: scale(.5); opacity:.7 } 100% { transform: scale(1.9); opacity:0 } }
 
+/* Blinking cursors stop after four cycles (~4.6s) so nothing blinks for more
+   than five seconds (WCAG 2.2.2). The last frame is the visible one. */
+.psy-cursor-blink { animation: psy-blink 1.15s step-end 4; }
+
 @media (prefers-reduced-motion: reduce) {
-  .psy-breath, .psy-ring, .psy-blink { animation: none !important; }
+  .psy-breath, .psy-ring, .psy-blink, .psy-cursor-blink { animation: none !important; }
 }
+
+/* =============================================================================
+   Accessibility base — docs/development/accessibility.md
+   Unlayered on purpose: these must beat Nuxt UI's layered utilities.
+   ============================================================================= */
+
+/* One focus ring for every focusable element (WCAG 2.4.7). Nuxt UI's default
+   is a 25%-opacity primary outline, which is too faint on paper. */
+:focus-visible {
+  outline: 2px solid var(--psy-focus);
+  outline-offset: 2px;
+}
+
+/* Form-field boundaries at 3:1 (WCAG 1.4.11). Nuxt UI draws input and textarea
+   edges with ring-accented; swap the ring colour except while focused, where
+   Nuxt UI's ring-primary plus the focus ring above take over. */
+input[data-slot="base"]:not(:focus-visible),
+textarea[data-slot="base"]:not(:focus-visible) {
+  --tw-ring-color: var(--psy-field-border);
+}
+
+/* Switch track edge when off (the on state is the primary fill). */
+button[role="switch"][data-state="unchecked"] {
+  border-color: var(--psy-field-border);
+}
+
+/* Skip link — hidden until focused (WCAG 2.4.1). */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--psy-bg-base);
+  color: var(--psy-text-highlighted);
+  border: 1px solid var(--psy-field-border);
+  font-family: var(--psy-font-mono);
+  font-size: 13px;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; }
+
+/* The main landmark takes programmatic focus from the skip link and after
+   route changes; it shouldn't draw a ring around the whole page. */
+#main:focus { outline: none; }
 
 /* =============================================================================
    Global base

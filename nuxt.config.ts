@@ -13,6 +13,13 @@ export default defineNuxtConfig({
     },
   ],
   css: ['~/assets/css/main.css'],
+
+  // Language of the page (WCAG 3.1.1). See docs/development/accessibility.md.
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+    },
+  },
   ssr: true,
   devtools: { enabled: true },
 

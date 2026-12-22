@@ -48,11 +48,13 @@
               <button
                 v-for="tag in GESTALT_TAGS"
                 :key="tag"
+                type="button"
                 class="tag-chip"
                 :class="{ selected: form.gestalt_tags.includes(tag) }"
+                :aria-pressed="form.gestalt_tags.includes(tag)"
                 @click="toggleTag(form.gestalt_tags, tag)"
               >
-                {{ tag }}
+                <span v-if="form.gestalt_tags.includes(tag)" class="tag-check" aria-hidden="true">✓ </span>{{ tag }}
               </button>
             </div>
           </div>
@@ -102,11 +104,13 @@
             <button
               v-for="tag in DIMENSIONAL_TAGS"
               :key="tag"
+              type="button"
               class="tag-chip"
               :class="{ selected: form.dimensional_tags.includes(tag) }"
+              :aria-pressed="form.dimensional_tags.includes(tag)"
               @click="toggleTag(form.dimensional_tags, tag)"
             >
-              {{ tag }}
+              <span v-if="form.dimensional_tags.includes(tag)" class="tag-check" aria-hidden="true">✓ </span>{{ tag }}
             </button>
           </div>
         </div>
@@ -157,7 +161,7 @@
         :disabled="cancelling"
         @click="showCancelModal = true"
       >
-        ✕ cancel_session
+        <span aria-hidden="true">✕ </span>cancel_session
       </UButton>
       <UButton size="lg" @click="showLockModal = true">
         ▩ lock_session
@@ -258,6 +262,8 @@ function goToStage(key: string) {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   document.getElementById(`stage-${key}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
 }
+
+usePageTitle('Capture impressions')
 
 const GESTALT_TAGS = ['land', 'water', 'structure', 'motion', 'life', 'energy']
 const DIMENSIONAL_TAGS = ['tall', 'short', 'wide', 'narrow', 'open', 'enclosed', 'flat', 'deep', 'curved', 'angular']

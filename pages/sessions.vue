@@ -14,28 +14,31 @@
         active_sessions · {{ activeSessions.length }}
       </div>
       <div v-for="session in activeSessions" :key="session.id" class="resume-banner">
-        <div class="resume-meta">
+        <div :id="`resume-${session.id}`" class="resume-meta">
           <span class="resume-label">{{ stageLabel(session.status) }}</span>
           <span class="resume-ref">{{ session.reference_number }}</span>
         </div>
         <div class="resume-actions">
-          <!-- A self-scored session can't be discarded (server rule, see security standard §3.3) -->
+          <!-- A self-scored session can't be discarded (server rule, see security standard §3.3).
+               Several sessions can be listed, so each button is described by
+               its session's stage and reference (WCAG 2.4.6). -->
           <UButton
             v-if="session.status !== 'judged'"
             color="neutral"
             variant="ghost"
             size="lg"
             :loading="cancellingId === session.id"
+            :aria-describedby="`resume-${session.id}`"
             @click="cancelSession(session)"
           >
             {{ cancellingId === session.id ? 'cancelling…' : 'cancel_session' }}
           </UButton>
-          <UButton size="lg" @click="router.push(resumeUrl(session))">
-            resume_session →
+          <UButton size="lg" :to="resumeUrl(session)" :aria-describedby="`resume-${session.id}`">
+            resume_session<span aria-hidden="true"> →</span>
           </UButton>
         </div>
       </div>
-      <p v-if="cancelError" class="card-error">{{ cancelError }}</p>
+      <p v-if="cancelError" class="card-error" role="alert">{{ cancelError }}</p>
     </div>
 
     <!-- Protocol cards -->
@@ -46,7 +49,7 @@
           <div class="card-code card-code--tan">CRV</div>
           <span class="card-chip card-chip--ready">ready</span>
         </div>
-        <div class="card-name">controlled<br>remote viewing</div>
+        <h2 class="card-name">controlled<br>remote viewing</h2>
         <p class="card-desc">
           Relax yourself with some deep breaths, and then tune your awareness into the secret
           image. Write down or draw any visuals, textures, and other motifs you pick up on. When
@@ -61,7 +64,7 @@
             how does this work?
           </UButton>
         </div>
-        <p v-if="errorMsg" class="card-error">{{ errorMsg }}</p>
+        <p v-if="errorMsg" class="card-error" role="alert">{{ errorMsg }}</p>
       </div>
 
       <!-- ERV — locked -->
@@ -70,13 +73,13 @@
           <div class="card-code">ERV</div>
           <span class="card-chip card-chip--soon">coming_soon</span>
         </div>
-        <div class="card-name card-name--muted">extended<br>remote viewing</div>
+        <h2 class="card-name card-name--muted">extended<br>remote viewing</h2>
         <p class="card-desc card-desc--faint">
           A long-form, low-arousal protocol — perception gathered in a near-sleep state
           rather than staged on the page.
         </p>
         <div class="card-meta">coming soon</div>
-        <div class="card-locked">▢ locked</div>
+        <div class="card-locked"><span aria-hidden="true">▢ </span>locked</div>
       </div>
 
       <!-- ARV — locked -->
@@ -85,12 +88,12 @@
           <div class="card-code">ARV</div>
           <span class="card-chip card-chip--soon">coming_soon</span>
         </div>
-        <div class="card-name card-name--muted">associative<br>remote viewing</div>
+        <h2 class="card-name card-name--muted">associative<br>remote viewing</h2>
         <p class="card-desc card-desc--faint">
           Perception bound to a future outcome through a decoy image pair
         </p>
         <div class="card-meta">coming soon</div>
-        <div class="card-locked">▢ locked</div>
+        <div class="card-locked"><span aria-hidden="true">▢ </span>locked</div>
       </div>
     </div>
 
@@ -108,6 +111,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('Start a session')
+
 const router = useRouter()
 const { apiFetch } = useApi()
 
@@ -233,7 +238,7 @@ async function cancelSession(session: ActiveSession) {
   max-width: 560px;
 }
 
-.tan { color: var(--psy-tan-text); }
+.tan { color: var(--psy-tan); }
 
 /* ── Resume list ────────────────────────────────────────────────────────── */
 .resume-list {
@@ -333,7 +338,7 @@ async function cancelSession(session: ActiveSession) {
   color: var(--psy-text-faint);
 }
 
-.card-code--tan { color: var(--psy-tan-text); }
+.card-code--tan { color: var(--psy-tan); }
 
 .card-chip {
   font-family: var(--psy-font-mono);
@@ -399,7 +404,7 @@ async function cancelSession(session: ActiveSession) {
 .card-error {
   margin-top: 10px;
   font-size: 12px;
-  color: var(--psy-locked);
+  color: var(--psy-locked-text);
 }
 
 .card-locked {

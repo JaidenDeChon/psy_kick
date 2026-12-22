@@ -3,7 +3,7 @@
     <!-- Pre-reveal state: reference number flares -->
     <Transition name="ref-exit" @after-leave="showImage = true">
       <div v-if="revealing" class="ref-phase">
-        <p class="label-mono" style="color: var(--psy-text-faint); margin-bottom: 12px">signal_resolves</p>
+        <h1 class="label-mono" style="color: var(--psy-text-faint); margin-bottom: 12px">signal_resolves<span class="sr-only">: revealing the target</span></h1>
         <div
           class="ref-token ref-flare psy-glow-text"
           :class="{ flaring: flaring }"
@@ -20,7 +20,7 @@
     <!-- Target image crossfade -->
     <Transition name="image-reveal">
       <div v-if="showImage && targetUrl" class="image-phase">
-        <p class="label-mono" style="color: var(--psy-signal); margin-bottom: 16px">target_revealed</p>
+        <h1 class="label-mono" style="color: var(--psy-signal); margin-bottom: 16px">target_revealed</h1>
         <div class="target-image-wrap psy-glow">
           <img :src="targetUrl" :alt="caption || 'target image'" class="target-image" />
         </div>
@@ -38,9 +38,11 @@
       </div>
     </Transition>
 
+    <p class="sr-only" role="status">{{ showImage ? 'Target revealed.' : '' }}</p>
+
     <!-- Error state -->
     <div v-if="error" class="error-state">
-      <p style="color: var(--psy-locked)">{{ error }}</p>
+      <p role="alert" style="color: var(--psy-locked-text)">{{ error }}</p>
       <UButton color="neutral" variant="outline" @click="doReveal">retry</UButton>
     </div>
   </div>
@@ -59,6 +61,8 @@ const revealing = ref(true)
 const showImage = ref(false)
 const flaring = ref(false)
 const error = ref('')
+
+usePageTitle('Target reveal')
 
 async function doReveal() {
   error.value = ''

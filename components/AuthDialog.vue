@@ -2,6 +2,7 @@
   <UModal
     v-model:open="open"
     :dismissible="!loading"
+    :title="dialogTitle"
     :ui="{
       content: 'w-[420px] max-w-[calc(100vw-2rem)] bg-transparent ring-0 shadow-none divide-y-0',
       overlay: 'bg-black/60 backdrop-blur-sm',
@@ -10,32 +11,35 @@
     <template #content>
       <div class="terminal">
         <!-- Header -->
+        <!-- The accessible title comes from UModal's `title` prop (visually
+             hidden DialogTitle); this visible copy is hidden from assistive tech. -->
         <div class="terminal-head">
-          <div>
+          <div aria-hidden="true">
             <p class="eyebrow">// {{ eyebrow }}</p>
-            <h2 class="title">{{ title }}<span class="blink">_</span></h2>
+            <p class="title">{{ title }}<span class="blink psy-cursor-blink">_</span></p>
           </div>
           <UButton color="neutral" variant="outline" size="sm" square aria-label="close" :disabled="loading" @click="open = false">×</UButton>
         </div>
 
-        <!-- Tabs (hidden in reset / sent states) -->
-        <div v-if="mode !== 'reset' && !sent" class="tabs">
-          <button class="tab" :class="{ active: mode === 'sign_in' }" @click="setMode('sign_in')">sign_in</button>
-          <button class="tab" :class="{ active: mode === 'sign_up' }" @click="setMode('sign_up')">sign_up</button>
+        <!-- Mode switch (hidden in reset / sent states). Toggle buttons, so
+             aria-pressed carries which one is current. -->
+        <div v-if="mode !== 'reset' && !sent" class="tabs" role="group" aria-label="Account">
+          <button type="button" class="tab" :class="{ active: mode === 'sign_in' }" :aria-pressed="mode === 'sign_in'" @click="setMode('sign_in')">sign_in</button>
+          <button type="button" class="tab" :class="{ active: mode === 'sign_up' }" :aria-pressed="mode === 'sign_up'" @click="setMode('sign_up')">sign_up</button>
         </div>
 
         <!-- Confirmation-sent state (after sign_up or reset) -->
-        <div v-if="sent" class="sent">
+        <div v-if="sent" class="sent" role="status">
           <p class="eyebrow signal">// {{ sentKind }}</p>
           <p class="sent-msg">{{ sentMsg }}</p>
-          <button class="link" @click="setMode('sign_in')">← back to sign_in</button>
+          <button type="button" class="link" @click="setMode('sign_in')">← back to sign_in</button>
         </div>
 
         <!-- Form -->
         <form v-else class="form" @submit.prevent="submit">
           <!-- sign_in + reset: one field that accepts a username OR an email -->
           <div v-if="mode !== 'sign_up'" class="field">
-            <label class="psy-field-label" for="auth-identity">username</label>
+            <label class="psy-field-label" for="auth-identity">username or email</label>
             <input
               id="auth-identity"
               name="username"
@@ -64,9 +68,12 @@
                 pattern="[A-Za-z0-9_]+"
                 minlength="3"
                 maxlength="20"
+                title="3 to 20 characters: letters, numbers and underscores"
+                aria-describedby="auth-username-hint"
                 required
                 :disabled="loading"
               >
+              <p id="auth-username-hint" class="hint">3–20 characters · letters, numbers, underscores</p>
             </div>
             <div class="field">
               <label class="psy-field-label" for="auth-email">email</label>
@@ -99,11 +106,13 @@
               placeholder="••••••••"
               required
               minlength="6"
+              :aria-describedby="mode === 'sign_up' ? 'auth-password-hint' : undefined"
               :disabled="loading"
             >
+            <p v-if="mode === 'sign_up'" id="auth-password-hint" class="hint">at least 6 characters</p>
           </div>
 
-          <p v-if="error" class="error">{{ error }}</p>
+          <p v-if="error" class="error" role="alert">{{ error }}</p>
 
           <UButton type="submit" size="xl" block :loading="loading">
             {{ primaryLabel }}
@@ -161,6 +170,11 @@ const sentMsg = ref('')
 
 const eyebrow = computed(() => (mode.value === 'reset' ? 'RECOVER_ACCESS' : 'ACCESS_TERMINAL'))
 const title = computed(() => (mode.value === 'reset' ? 'reset_access' : mode.value))
+// Plain-language name for the dialog, read by screen readers on open.
+const dialogTitle = computed(() => {
+  if (mode.value === 'reset') return 'Reset access'
+  return mode.value === 'sign_in' ? 'Sign in' : 'Sign up'
+})
 const primaryLabel = computed(() => {
   if (mode.value === 'sign_in') return 'access_session →'
   if (mode.value === 'sign_up') return 'create_operator →'
@@ -289,7 +303,6 @@ watch(open, (isOpen) => {
 
 .blink {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
 /* ── Tabs ───────────────────────────────────────────────────────────────── */
@@ -334,13 +347,12 @@ watch(open, (isOpen) => {
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
-  border: 1px solid var(--psy-line-strong);
+  border: 1px solid var(--psy-field-border);
   border-radius: 2px;
   padding: 12px 13px;
   font-family: var(--psy-font-mono);
   font-size: 14px;
   color: var(--psy-text);
-  outline: none;
 }
 
 .input::placeholder { color: var(--psy-text-faint); }
@@ -360,7 +372,7 @@ watch(open, (isOpen) => {
   font-family: var(--psy-font-mono);
   font-size: 12px;
   line-height: 1.5;
-  color: var(--psy-locked);
+  color: var(--psy-locked-text);
 }
 
 /* ── OR divider ─────────────────────────────────────────────────────────── */

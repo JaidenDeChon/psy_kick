@@ -1,67 +1,87 @@
 <template>
   <div class="app-shell" :class="{ 'nav-open': mobileOpen }">
+    <a href="#main" class="skip-link" @click.prevent="focusMain">Skip to main content</a>
+
     <!-- Mobile top bar — only shows below the sidebar breakpoint -->
     <header class="mobile-topbar">
-      <NuxtLink to="/" class="topbar-logo">psy_kick<span class="blink-underscore">_</span></NuxtLink>
-      <UButton color="neutral" variant="outline" size="lg" square class="topbar-menu" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
-        <span v-if="!mobileOpen">≡</span>
-        <span v-else>✕</span>
+      <NuxtLink to="/" class="topbar-logo">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></NuxtLink>
+      <UButton
+        ref="menuButton"
+        color="neutral"
+        variant="outline"
+        size="lg"
+        square
+        class="topbar-menu"
+        aria-label="Menu"
+        aria-controls="site-sidebar"
+        :aria-expanded="mobileOpen ? 'true' : 'false'"
+        @click="mobileOpen = !mobileOpen"
+      >
+        <span v-if="!mobileOpen" aria-hidden="true">≡</span>
+        <span v-else aria-hidden="true">✕</span>
       </UButton>
     </header>
 
     <!-- Drawer backdrop (mobile) -->
     <div v-if="mobileOpen" class="nav-backdrop" @click="mobileOpen = false" />
 
-    <!-- Sidebar -->
-    <aside class="psy-sidebar">
+    <!-- Sidebar. Below the breakpoint it's an off-canvas drawer: inert while
+         closed so keyboard and screen-reader users can't land in it unseen. -->
+    <aside id="site-sidebar" class="psy-sidebar" :inert="drawerHidden || undefined" @keydown.esc="closeDrawer">
       <div class="sidebar-brand">
-        <NuxtLink to="/" class="sidebar-logo">psy_kick<span class="blink-underscore">_</span></NuxtLink>
+        <NuxtLink to="/" class="sidebar-logo">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></NuxtLink>
         <div class="sidebar-eyebrow">remote_viewing_practice</div>
       </div>
 
-      <nav class="sidebar-nav">
-        <NuxtLink
-          v-for="link in navLinks"
-          :key="link.to"
-          :to="link.to"
-          class="sidebar-link"
-          :class="{ 'sidebar-link--active': isLinkActive(link) }"
-        >
-          <span class="sidebar-glyph">{{ link.glyph }}</span>
-          <span>{{ link.label }}</span>
-        </NuxtLink>
+      <nav class="sidebar-nav" aria-label="Main">
+        <ul class="sidebar-list">
+          <li v-for="link in navLinks" :key="link.to">
+            <NuxtLink
+              :to="link.to"
+              class="sidebar-link"
+              :class="{ 'sidebar-link--active': isLinkActive(link) }"
+              :aria-current="isLinkActive(link) ? 'page' : undefined"
+            >
+              <span class="sidebar-glyph" aria-hidden="true">{{ link.glyph }}</span>
+              <span>{{ link.label }}</span>
+            </NuxtLink>
+          </li>
+        </ul>
 
-        <div class="sidebar-section">// network</div>
+        <p id="nav-network-label" class="sidebar-section">// network</p>
 
-        <NuxtLink
-          v-for="link in networkLinks"
-          :key="link.to"
-          :to="link.to"
-          class="sidebar-link"
-          :class="{ 'sidebar-link--active': isLinkActive(link) }"
-        >
-          <span class="sidebar-glyph">{{ link.glyph }}</span>
-          <span class="sidebar-link-label">{{ link.label }}</span>
-          <ClientOnly>
-            <span v-if="link.badge" class="nav-badge" :class="{ 'nav-badge--empty': reviewQueueCount === 0 }">{{ reviewQueueCount }}</span>
-          </ClientOnly>
-        </NuxtLink>
+        <ul class="sidebar-list" aria-labelledby="nav-network-label">
+          <li v-for="link in networkLinks" :key="link.to">
+            <NuxtLink
+              :to="link.to"
+              class="sidebar-link"
+              :class="{ 'sidebar-link--active': isLinkActive(link) }"
+              :aria-current="isLinkActive(link) ? 'page' : undefined"
+            >
+              <span class="sidebar-glyph" aria-hidden="true">{{ link.glyph }}</span>
+              <span class="sidebar-link-label">{{ link.label }}</span>
+              <ClientOnly>
+                <span v-if="link.badge" class="nav-badge" :class="{ 'nav-badge--empty': reviewQueueCount === 0 }">{{ reviewQueueCount }}<span class="sr-only"> waiting</span></span>
+              </ClientOnly>
+            </NuxtLink>
+          </li>
+        </ul>
       </nav>
 
       <div class="sidebar-footer">
         <div class="footer-user">
-          <div class="footer-avatar">{{ avatarLetter }}</div>
+          <div class="footer-avatar" aria-hidden="true">{{ avatarLetter }}</div>
           <div class="footer-user-meta">
             <div class="footer-user-name">{{ displayName }}</div>
             <div class="footer-user-sub">{{ userSub }}</div>
           </div>
           <ClientOnly>
-            <UButton v-if="isPermanent" color="neutral" variant="outline" size="xs" square aria-label="sign out" title="sign_out" @click="onSignOut">⎋</UButton>
+            <UButton v-if="isPermanent" color="neutral" variant="outline" size="xs" square aria-label="sign out" title="sign_out" @click="onSignOut"><span aria-hidden="true">⎋</span></UButton>
           </ClientOnly>
         </div>
 
         <ClientOnly>
-          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="md" block class="footer-btn" @click="authOpen = true">→ sign_in / sign_up</UButton>
+          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="md" block class="footer-btn" @click="authOpen = true"><span aria-hidden="true">→ </span>sign_in / sign_up</UButton>
           <UButton
             v-else
             to="/settings"
@@ -70,20 +90,24 @@
             size="md"
             block
             class="footer-btn"
-          >⚙ my_profile</UButton>
+            :aria-current="route.path === '/settings' ? 'page' : undefined"
+          ><span aria-hidden="true">⚙ </span>my_profile</UButton>
         </ClientOnly>
 
         <ClientOnly>
-          <UButton color="neutral" variant="outline" size="md" block class="footer-btn" @click="toggleTheme">{{ themeLabel }}</UButton>
+          <UButton color="neutral" variant="outline" size="md" block class="footer-btn" @click="toggleTheme">
+            <span class="sr-only">theme: </span><span aria-hidden="true">{{ themeGlyph }} </span>{{ themeName }}
+          </UButton>
           <template #fallback>
-            <UButton color="neutral" variant="outline" size="md" block class="footer-btn">◐ dark</UButton>
+            <UButton color="neutral" variant="outline" size="md" block class="footer-btn"><span class="sr-only">theme: </span><span aria-hidden="true">◐ </span>dark</UButton>
           </template>
         </ClientOnly>
       </div>
     </aside>
 
-    <!-- Main — scrolls independently of the sidebar -->
-    <main class="app-main">
+    <!-- Main — scrolls independently of the sidebar. tabindex=-1 lets the skip
+         link and route changes move focus here. -->
+    <main id="main" ref="mainEl" class="app-main" tabindex="-1">
       <slot />
     </main>
 
@@ -129,11 +153,45 @@ function isLinkActive(link: { exact?: boolean; match: string[] }) {
 
 const reviewQueueCount = useState<number>('reviewQueueCount', () => 0)
 
-// Close the drawer whenever navigation happens.
-watch(() => route.path, () => { mobileOpen.value = false })
+// ── Mobile drawer ───────────────────────────────────────────────────────────
+// Below 880px the sidebar is off-canvas. While it's closed it must be inert so
+// focus never lands inside content you can't see (WCAG 2.4.3, 2.4.7).
+// UButton component; its root element is the <button>.
+const menuButton = ref<{ $el?: HTMLElement } | null>(null)
+const mainEl = ref<HTMLElement | null>(null)
+const isMobile = ref(false)
+const drawerHidden = computed(() => isMobile.value && !mobileOpen.value)
+
+function closeDrawer() {
+  if (!mobileOpen.value) return
+  mobileOpen.value = false
+  nextTick(() => menuButton.value?.$el?.focus())
+}
+
+function focusMain() {
+  mainEl.value?.focus()
+}
+
+let mq: MediaQueryList | null = null
+function onMq() { isMobile.value = !!mq?.matches }
+onMounted(() => {
+  mq = window.matchMedia('(max-width: 880px)')
+  onMq()
+  mq.addEventListener('change', onMq)
+})
+onBeforeUnmount(() => mq?.removeEventListener('change', onMq))
+
+// Close the drawer whenever navigation happens, and move focus to the new
+// page's main region so keyboard users start at its top (WCAG 2.4.3).
+// <NuxtRouteAnnouncer> in app.vue announces the new page title.
+watch(() => route.path, () => {
+  mobileOpen.value = false
+  nextTick(() => mainEl.value?.focus({ preventScroll: true }))
+})
 
 // ── Theme toggle ────────────────────────────────────────────────────────────
-const themeLabel = computed(() => (colorMode.value === 'dark' ? '◐ dark' : '○ light'))
+const themeGlyph = computed(() => (colorMode.value === 'dark' ? '◐' : '○'))
+const themeName = computed(() => (colorMode.value === 'dark' ? 'dark' : 'light'))
 function toggleTheme() {
   colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
 }
@@ -204,7 +262,6 @@ onMounted(async () => {
 
 .blink-underscore {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
 .sidebar-eyebrow {
@@ -221,6 +278,15 @@ onMounted(async () => {
   flex-direction: column;
   gap: 2px;
   padding: 0 14px;
+}
+
+.sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .sidebar-link {
@@ -269,6 +335,7 @@ onMounted(async () => {
   text-transform: uppercase;
   color: var(--psy-text-faint);
   padding: 18px 12px 8px;
+  margin: 0;
 }
 
 /* Queue badge on review_others */
@@ -319,7 +386,7 @@ onMounted(async () => {
   justify-content: center;
   font-family: var(--psy-font-mono);
   font-size: 12px;
-  color: var(--psy-tan-text);
+  color: var(--psy-tan);
 }
 
 .footer-user-meta { line-height: 1.3; flex: 1; min-width: 0; }
@@ -424,5 +491,9 @@ onMounted(async () => {
     min-height: 0;
     overflow-x: hidden;
   }
+}
+
+@media (max-width: 880px) and (prefers-reduced-motion: reduce) {
+  .psy-sidebar { transition: none; }
 }
 </style>

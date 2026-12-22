@@ -2,7 +2,7 @@
   <section class="settings-screen">
     <ScreenHeader eyebrow="account" title="my_profile" />
 
-    <div v-if="loading" class="loading">loading_</div>
+    <div v-if="loading" class="loading" role="status">loading_</div>
 
     <div v-else class="cards">
       <!-- ── identity ──────────────────────────────────────────────────────── -->
@@ -27,9 +27,12 @@
               pattern="[A-Za-z0-9_]+"
               minlength="3"
               maxlength="20"
+              title="3 to 20 characters: letters, numbers and underscores"
+              aria-describedby="set-username-hint"
               :disabled="savingName"
               required
             >
+            <p id="set-username-hint" class="hint">3–20 characters · letters, numbers, underscores</p>
           </div>
 
           <div v-if="email" class="field">
@@ -39,7 +42,10 @@
         </div>
 
         <div class="card-foot">
-          <p v-if="nameMsg" class="msg" :class="nameOk ? 'msg--ok' : 'msg--err'">{{ nameMsg }}</p>
+          <!-- Live region stays mounted so the result is announced (WCAG 4.1.3). -->
+          <div class="msg-region" role="status">
+            <p v-if="nameMsg" class="msg" :class="nameOk ? 'msg--ok' : 'msg--err'">{{ nameMsg }}</p>
+          </div>
           <UButton class="settings-submit" type="submit" size="lg" :loading="savingName" :disabled="!nameChanged">
             update_username →
           </UButton>
@@ -84,9 +90,11 @@
               autocomplete="new-password"
               placeholder="••••••••"
               minlength="6"
+              aria-describedby="pw-new-hint"
               :disabled="savingPw"
               required
             >
+            <p id="pw-new-hint" class="hint">at least 6 characters</p>
           </div>
 
           <div class="field">
@@ -107,7 +115,9 @@
         </div>
 
         <div class="card-foot">
-          <p v-if="pwMsg" class="msg" :class="pwOk ? 'msg--ok' : 'msg--err'">{{ pwMsg }}</p>
+          <div class="msg-region" role="status">
+            <p v-if="pwMsg" class="msg" :class="pwOk ? 'msg--ok' : 'msg--err'">{{ pwMsg }}</p>
+          </div>
           <UButton class="settings-submit" type="submit" size="lg" :loading="savingPw">
             {{ hasPassword ? 'update_password →' : 'set_password →' }}
           </UButton>
@@ -118,6 +128,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('My profile')
+
 const { apiFetch } = useApi()
 const { setHandle } = useAuth()
 const router = useRouter()
@@ -285,13 +297,12 @@ async function savePassword() {
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
-  border: 1px solid var(--psy-line-strong);
+  border: 1px solid var(--psy-field-border);
   border-radius: 2px;
   padding: 12px 13px;
   font-family: var(--psy-font-mono);
   font-size: 14px;
   color: var(--psy-text);
-  outline: none;
 }
 
 .input::placeholder { color: var(--psy-text-faint); }
@@ -309,6 +320,16 @@ async function savePassword() {
   gap: 16px;
 }
 
+.msg-region { margin-right: auto; }
+
+.hint {
+  margin-top: 6px;
+  font-family: var(--psy-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--psy-text-faint);
+}
+
 .msg {
   margin: 0;
   margin-right: auto;
@@ -318,7 +339,7 @@ async function savePassword() {
 }
 
 .msg--ok { color: var(--psy-signal); }
-.msg--err { color: var(--psy-locked); }
+.msg--err { color: var(--psy-locked-text); }
 
 @media (max-width: 520px) {
   .card-foot { flex-direction: column; align-items: stretch; }
