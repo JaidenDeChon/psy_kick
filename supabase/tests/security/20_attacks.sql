@@ -101,11 +101,13 @@ ROLLBACK;
 BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claim.sub = 'b0000000-0000-0000-0000-000000000002';
 SELECT pg_temp.must_fail('A20 client calls can_view_results', $$SELECT public.can_view_results('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001')$$);
 SELECT pg_temp.must_fail('A21 client accepts its own follow request', $$UPDATE public.follows SET status = 'accepted'$$);
+SELECT pg_temp.must_fail('A22 client reads or removes blocks', $$DELETE FROM public.blocks$$);
 ROLLBACK;
 BEGIN; SET LOCAL ROLE service_role;
 INSERT INTO public.follows(follower_id, followee_id) VALUES ('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001');
 SELECT pg_temp.must_fail('I14 accepted without accepted_at', $$UPDATE public.follows SET status = 'accepted' WHERE followee_id = 'a0000000-0000-0000-0000-000000000001'$$);
 SELECT pg_temp.must_fail('I15 unknown follow status', $$UPDATE public.follows SET status = 'blocked' WHERE followee_id = 'a0000000-0000-0000-0000-000000000001'$$);
+SELECT pg_temp.must_fail('I16 block yourself', $$INSERT INTO public.blocks(blocker_id, blocked_id) VALUES ('a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001')$$);
 DO $t$ BEGIN
   -- new profiles start private
   IF NOT (SELECT is_private FROM public.profiles WHERE id = 'a0000000-0000-0000-0000-000000000001') THEN
@@ -128,7 +130,15 @@ DO $t$ BEGIN
   IF NOT public.can_view_results('d0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001') THEN
     RAISE EXCEPTION 'FAIL P18 a public account is hidden';
   END IF;
-  RAISE WARNING 'ok   P13–P18 private by default; only the owner and approved followers see a private account; public is open';
+  -- a block beats both public and an accepted follow
+  INSERT INTO public.blocks(blocker_id, blocked_id) VALUES ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002');
+  IF public.can_view_results('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P19 a blocked user can still see results';
+  END IF;
+  IF NOT public.can_view_results('d0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL P20 a block hides the account from everyone';
+  END IF;
+  RAISE WARNING 'ok   P13–P18 private by default; only the owner and approved followers see a private account; public is open; P19–P20 a block hides results from the blocked user only';
 END $t$;
 ROLLBACK;
 

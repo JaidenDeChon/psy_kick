@@ -52,6 +52,9 @@ export default defineEventHandler(async (event) => {
   // Private accounts stay off the public board (migration 009); their owner still
   // sees their own row below.
   const privateIds = new Set((data ?? []).filter(r => r.is_private).map(r => r.user_id))
+  // Nor does anyone who blocked the requester.
+  const { data: blockedBy } = await db.from('blocks').select('blocker_id').eq('blocked_id', user.id)
+  for (const b of blockedBy ?? []) privateIds.add(b.blocker_id)
   const standings = all
     .filter(r => r.qualified && !privateIds.has(r.user_id))
     .map((r, i) => ({ ...r, rank: i + 1 }))

@@ -41,6 +41,15 @@ export default defineEventHandler(async (event) => {
     return { following: false, requested: false }
   }
 
+  // Blocks (migration 009): someone who blocked you looks like a missing user, so
+  // the block isn't revealed; someone you blocked must be unblocked first.
+  const { data: blocks } = await db
+    .from('blocks')
+    .select('blocker_id')
+    .or(`and(blocker_id.eq.${followeeId},blocked_id.eq.${user.id}),and(blocker_id.eq.${user.id},blocked_id.eq.${followeeId})`)
+  if (blocks?.some(b => b.blocker_id === followeeId)) throw createError({ statusCode: 404, message: 'User not found' })
+  if (blocks?.length) throw createError({ statusCode: 400, message: 'You blocked this user. Unblock them in settings first.' })
+
   // Both parties must be cloud + verified.
   const { data: ok } = await db.rpc('is_cloud_verified', { uid: followeeId })
   if (!ok) throw createError({ statusCode: 400, message: 'That user is not a public operator yet' })

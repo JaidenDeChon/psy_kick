@@ -82,6 +82,35 @@
         </div>
       </form>
 
+      <!-- ── blocked users ─────────────────────────────────────────────────── -->
+      <section class="card" aria-labelledby="blocked-title">
+        <div class="card-head">
+          <h2 id="blocked-title" class="card-title">blocked_users</h2>
+          <p class="card-desc">
+            Blocked users can't follow you, send you a follow request or see your results.
+            Block someone from the follower menu on the network page.
+          </p>
+        </div>
+
+        <div class="card-body">
+          <p v-if="!blocked.length" class="hint">You haven't blocked anyone.</p>
+          <ul v-else class="blocked-list">
+            <li v-for="b in blocked" :key="b.user_id" class="blocked-row">
+              <span class="blocked-name">{{ b.handle }}</span>
+              <UButton size="sm" color="neutral" variant="outline" :loading="unblocking === b.user_id" :aria-label="`unblock ${b.handle}`" @click="unblock(b.user_id, b.handle)">
+                <span aria-hidden="true">↺ </span>unblock
+              </UButton>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-foot">
+          <div class="msg-region" role="status">
+            <p v-if="blockMsg" class="msg" :class="blockOk ? 'msg--ok' : 'msg--err'">{{ blockMsg }}</p>
+          </div>
+        </div>
+      </section>
+
       <!-- ── security ──────────────────────────────────────────────────────── -->
       <form class="card" @submit.prevent="savePassword">
         <div class="card-head">
@@ -191,6 +220,28 @@ const savingPw = ref(false)
 const pwMsg = ref('')
 const pwOk = ref(false)
 
+interface Blocked { user_id: string; handle: string; since: string }
+const blocked = ref<Blocked[]>([])
+const unblocking = ref<string | null>(null)
+const blockMsg = ref('')
+const blockOk = ref(false)
+
+async function unblock(userId: string, handle: string) {
+  unblocking.value = userId
+  blockMsg.value = ''
+  try {
+    await apiFetch('/api/network/block', { method: 'POST', body: { user_id: userId, block: false } })
+    blocked.value = blocked.value.filter(b => b.user_id !== userId)
+    blockOk.value = true
+    blockMsg.value = `${handle} is unblocked`
+  }
+  catch (e) {
+    blockOk.value = false
+    blockMsg.value = friendly(e, `Could not unblock ${handle}.`)
+  }
+  finally { unblocking.value = null }
+}
+
 const isPrivate = ref(true)
 const initialPrivate = ref(true)
 const savingPrivacy = ref(false)
@@ -215,6 +266,7 @@ onMounted(async () => {
     hasPassword.value = me.hasPassword
     isPrivate.value = me.isPrivate
     initialPrivate.value = me.isPrivate
+    blocked.value = (await apiFetch<{ blocked: Blocked[] }>('/api/network/blocks').catch(() => ({ blocked: [] }))).blocked
   }
   catch {
     router.replace('/')
@@ -355,6 +407,9 @@ async function savePassword() {
 }
 
 .field { display: block; }
+.blocked-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.blocked-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.blocked-name { font-family: var(--psy-font-mono); font-size: 13px; color: var(--psy-text); }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch-row .psy-field-label { margin: 0; }
 

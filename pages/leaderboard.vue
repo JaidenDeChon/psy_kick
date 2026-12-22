@@ -102,10 +102,32 @@
               <div class="requests-actions">
                 <UButton size="xs" :loading="answering === r.follower_id" :aria-label="`approve ${r.handle}`" @click="answer(r.follower_id, true)">approve</UButton>
                 <UButton size="xs" color="neutral" variant="outline" :disabled="answering === r.follower_id" :aria-label="`decline ${r.handle}`" @click="answer(r.follower_id, false)">decline</UButton>
+                <UDropdownMenu :items="personMenu(r.follower_id, r.handle, false)">
+                  <UButton size="xs" color="neutral" variant="ghost" :aria-label="`more options for ${r.handle}`"><span aria-hidden="true">⋯</span></UButton>
+                  <template #item-leading="{ item }"><span class="menu-glyph" aria-hidden="true">{{ item.glyph }}</span></template>
+                </UDropdownMenu>
               </div>
             </div>
           </div>
         </section>
+
+        <!-- Approved followers: remove or block (migration 009) -->
+        <section v-if="followers.length" class="requests" aria-labelledby="lb-followers-label">
+          <h3 id="lb-followers-label" class="label-mono requests-title">followers · {{ followers.length }}</h3>
+          <div v-for="f in followers" :key="f.follower_id" class="activity-item">
+            <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(f.handle) }}</span>
+            <div class="activity-body requests-body">
+              <p class="activity-text"><span class="activity-actor">{{ f.handle }}</span> follows you</p>
+              <div class="requests-actions">
+                <UDropdownMenu :items="personMenu(f.follower_id, f.handle, true)">
+                  <UButton size="xs" color="neutral" variant="ghost" :loading="answering === f.follower_id" :aria-label="`options for follower ${f.handle}`"><span aria-hidden="true">⋯</span></UButton>
+                  <template #item-leading="{ item }"><span class="menu-glyph" aria-hidden="true">{{ item.glyph }}</span></template>
+                </UDropdownMenu>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="msg-region" role="status"><p v-if="peopleMsg" class="activity-meta">{{ peopleMsg }}</p></div>
 
         <div class="activity-feed">
           <div v-if="loading" class="lb-empty">loading_</div>
@@ -164,6 +186,43 @@ const followedCount = ref(0)
 interface FollowRequest { follower_id: string; handle: string; created_at: string }
 const requests = ref<FollowRequest[]>([])
 const answering = ref<string | null>(null)
+interface Follower { follower_id: string; handle: string; since: string }
+const followers = ref<Follower[]>([])
+const peopleMsg = ref('')
+
+// Menu items for one person: remove (followers only) and block. The glyphs follow
+// the app's existing glyph icons (sidebar); the label carries the meaning.
+function personMenu(userId: string, handle: string, isFollower: boolean) {
+  const items: { label: string; glyph: string; onSelect: () => void }[] = []
+  if (isFollower) items.push({ label: 'remove follower', glyph: '⊖', onSelect: () => removeFollower(userId, handle) })
+  items.push({ label: 'block user', glyph: '⊘', onSelect: () => blockUser(userId, handle) })
+  return [items]
+}
+
+async function removeFollower(userId: string, handle: string) {
+  answering.value = userId
+  peopleMsg.value = ''
+  try {
+    await apiFetch('/api/network/followers', { method: 'POST', body: { follower_id: userId } })
+    followers.value = followers.value.filter(f => f.follower_id !== userId)
+    peopleMsg.value = `${handle} no longer follows you`
+  }
+  catch { peopleMsg.value = `Could not remove ${handle}. Try again.` }
+  finally { answering.value = null }
+}
+
+async function blockUser(userId: string, handle: string) {
+  answering.value = userId
+  peopleMsg.value = ''
+  try {
+    await apiFetch('/api/network/block', { method: 'POST', body: { user_id: userId, block: true } })
+    followers.value = followers.value.filter(f => f.follower_id !== userId)
+    requests.value = requests.value.filter(r => r.follower_id !== userId)
+    peopleMsg.value = `${handle} is blocked · unblock in my_profile`
+  }
+  catch { peopleMsg.value = `Could not block ${handle}. Try again.` }
+  finally { answering.value = null }
+}
 
 async function answer(followerId: string, approve: boolean) {
   answering.value = followerId
@@ -202,13 +261,15 @@ function timeAgo(iso: string) {
 
 onMounted(async () => {
   try {
-    const [lb, act, q, req] = await Promise.all([
+    const [lb, act, q, req, fol] = await Promise.all([
       apiFetch<{ standings: Row[]; qualified_count: number; qualify_min: number; you: Row | null }>('/api/network/leaderboard'),
       apiFetch<{ events: ActivityEvent[]; followed_count: number }>('/api/network/activity'),
       apiFetch<{ count: number; eligible: boolean }>('/api/review/queue').catch(() => ({ count: 0, eligible: false })),
       apiFetch<{ requests: FollowRequest[] }>('/api/network/requests').catch(() => ({ requests: [] })),
+      apiFetch<{ followers: Follower[] }>('/api/network/followers').catch(() => ({ followers: [] })),
     ])
     requests.value = req.requests
+    followers.value = fol.followers
     standings.value = lb.standings
     you.value = lb.you
     qualifiedCount.value = lb.qualified_count
@@ -324,6 +385,7 @@ onMounted(async () => {
 .requests-title { margin: 0 0 4px; }
 .requests-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .requests-actions { display: flex; gap: 8px; }
+.menu-glyph { width: 1.1em; text-align: center; }
 .activity-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--psy-line); }
 .activity-body { min-width: 0; }
 .activity-text { font-size: 13px; line-height: 1.5; color: var(--psy-text-muted); margin: 0; }

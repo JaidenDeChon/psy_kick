@@ -36,8 +36,23 @@ ALTER TABLE public.follows ADD CONSTRAINT follows_status_check
   CHECK (status IN ('pending', 'accepted') AND (status = 'pending') = (accepted_at IS NULL));
 CREATE INDEX IF NOT EXISTS follows_followee_status_idx ON public.follows (followee_id, status);
 
+-- Blocks: a blocked user can't follow, request to follow, or see the blocker's
+-- results. Blocking also removes any follow between the two, both ways (done by the
+-- network/block route). Server-only like every other table.
+CREATE TABLE IF NOT EXISTS public.blocks (
+  blocker_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  blocked_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (blocker_id, blocked_id),
+  CONSTRAINT blocks_no_self CHECK (blocker_id <> blocked_id)
+);
+CREATE INDEX IF NOT EXISTS blocks_blocked_idx ON public.blocks (blocked_id);
+ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.blocks FROM anon, authenticated;
+
 -- May `viewer` see `owner`'s results (hits, misses, released sessions)?
--- Yes for yourself, for a public account, or when the viewer is an accepted follower.
+-- Yes for yourself; otherwise never if the owner blocked the viewer; else yes for a
+-- public account or when the viewer is an accepted follower.
 CREATE OR REPLACE FUNCTION public.can_view_results(viewer uuid, owner uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -45,10 +60,15 @@ STABLE
 SET search_path = public, pg_temp
 AS $$
   SELECT viewer = owner
-    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = owner AND NOT p.is_private)
-    OR EXISTS (
-      SELECT 1 FROM public.follows f
-      WHERE f.follower_id = viewer AND f.followee_id = owner AND f.status = 'accepted'
+    OR (
+      NOT EXISTS (SELECT 1 FROM public.blocks b WHERE b.blocker_id = owner AND b.blocked_id = viewer)
+      AND (
+        EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = owner AND NOT p.is_private)
+        OR EXISTS (
+          SELECT 1 FROM public.follows f
+          WHERE f.follower_id = viewer AND f.followee_id = owner AND f.status = 'accepted'
+        )
+      )
     );
 $$;
 REVOKE ALL ON FUNCTION public.can_view_results(uuid, uuid) FROM PUBLIC, anon, authenticated;

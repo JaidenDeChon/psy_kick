@@ -113,7 +113,8 @@
         <p class="privacy-notice-text">
           Your account is now private. Only followers you approve can see your hits, misses and
           released sessions. People who already followed you are still approved and can still see
-          them. You can make your account public in <NuxtLink to="/settings">settings</NuxtLink>.
+          them. You can remove or block followers on the <NuxtLink to="/leaderboard">network page</NuxtLink>,
+          manage blocked users or make your account public in <NuxtLink to="/settings">settings</NuxtLink>.
         </p>
         <UButton size="sm" color="neutral" variant="outline" :loading="dismissingNotice" @click="dismissPrivacyNotice">got_it</UButton>
       </div>
