@@ -23,6 +23,14 @@ jobs:
       - name: Start local Supabase (all migrations + seed targets)
         working-directory: after
         run: |
+          # Newer CLIs refuse the old [inbucket] section; drop it in this throwaway copy.
+          python3 - <<'PY'
+          import re
+          p = 'supabase/config.toml'
+          s = open(p).read()
+          s = re.sub(r'\n\[inbucket\][^\[]*', '\n', s)
+          open(p, 'w').write(s)
+          PY
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
           supabase status -o env | sed 's/^/SB_/' >> "$GITHUB_ENV"
       - name: Build before and after
