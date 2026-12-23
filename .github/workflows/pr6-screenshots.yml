@@ -1,0 +1,57 @@
+# One-off: before and after screenshots for PR 6 with stand-in data.
+# Builds main (before) and PR 6 (after), starts a throwaway local Supabase with
+# every migration, seeds fake accounts and sessions, and screenshots the screens
+# that need a signed-in user. Nothing touches the live database.
+name: PR 6 screenshots (stand-in data)
+on:
+  push:
+    branches: [claude/pr6-screenshots]
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: after }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: before }
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Start local Supabase (all migrations + seed targets)
+        working-directory: after
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+          supabase status -o env | sed 's/^/SB_/' >> "$GITHUB_ENV"
+      - name: Build before and after
+        run: |
+          for d in before after; do
+            (cd $d && bun install --frozen-lockfile && \
+              NITRO_PRESET=node-server NUXT_PUBLIC_SUPABASE_URL="$SB_API_URL" NUXT_PUBLIC_SUPABASE_ANON_KEY="$SB_ANON_KEY" \
+              NUXT_SUPABASE_SERVICE_KEY="$SB_SERVICE_ROLE_KEY" bun run build)
+          done
+      - name: Serve both
+        run: |
+          for pair in before:3001 after:3002; do
+            d=${pair%%:*}; p=${pair##*:}
+            (cd $d && PORT=$p NUXT_PUBLIC_SUPABASE_URL="$SB_API_URL" NUXT_PUBLIC_SUPABASE_ANON_KEY="$SB_ANON_KEY" \
+              NUXT_SUPABASE_SERVICE_KEY="$SB_SERVICE_ROLE_KEY" nohup node .output/server/index.mjs > ../$d.log 2>&1 &)
+          done
+          for p in 3001 3002; do for i in $(seq 1 60); do curl -sf http://127.0.0.1:$p/ >/dev/null && break; sleep 1; done; done
+      - name: Seed stand-in data
+        run: node after/.github/pr6-shots/seed.mjs
+      - name: Install Playwright
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: Take screenshots
+        run: NODE_PATH=/tmp/pw/node_modules node after/.github/pr6-shots/shoot.mjs
+      - if: always()
+        run: tail -n 60 before.log after.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr6-shots
+          path: shots/
