@@ -160,15 +160,31 @@
       "auth": true
     },
     {
+      "name": "Settings, bottom",
+      "path": "/settings",
+      "auth": true,
+      "actions": [
+        {
+          "scroll_to": ".cards > :last-child"
+        },
+        {
+          "wait": 400
+        }
+      ]
+    },
+    {
       "name": "Two-factor setup",
       "path": "/settings",
       "auth": true,
       "actions": [
         {
-          "click": "button:has-text(\"set_up →\")"
+          "click": "button:has-text(\"set_up →\"), h2:has-text(\"security\") >> nth=-1"
         },
         {
-          "wait_for": ".tf-qr"
+          "wait": 1500
+        },
+        {
+          "scroll_to": ".cards > :last-child"
         },
         {
           "wait": 400
