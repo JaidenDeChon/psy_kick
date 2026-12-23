@@ -129,6 +129,37 @@
         </section>
         <div class="msg-region" role="status"><p v-if="peopleMsg" class="activity-meta">{{ peopleMsg }}</p></div>
 
+        <!-- Remove follower / block user confirm (irreversible from this page). -->
+        <DialogShell
+          v-model:open="showConfirm"
+          :eyebrow="pending?.kind === 'block' ? 'blocks_user' : 'removes_follower'"
+          :title="pending?.kind === 'block' ? `Block ${pending?.handle}?` : `Remove ${pending?.handle}?`"
+          tone="warn"
+          :dismissible="!confirming"
+          :close-disabled="confirming"
+        >
+          <div class="dialog-stack">
+            <p v-if="pending?.kind === 'block'" class="dialog-copy">
+              {{ pending?.handle }} stops following you, and you stop following them. They can't follow you again or see your hits, misses and released sessions until you unblock them in my_profile.
+            </p>
+            <p v-else class="dialog-copy">
+              {{ pending?.handle }} stops following you and can't see your hits, misses and released sessions while your account is private. They can ask to follow you again.
+            </p>
+            <p v-if="confirmError" class="dialog-error" role="alert">{{ confirmError }}</p>
+          </div>
+
+          <template #footer>
+            <div class="modal-footer-btns">
+              <UButton color="neutral" variant="ghost" :disabled="confirming" @click="showConfirm = false">
+                cancel
+              </UButton>
+              <UButton :loading="confirming" color="error" @click="confirmAction">
+                <span aria-hidden="true">{{ pending?.kind === 'block' ? '⊘' : '⊖' }} </span>{{ pending?.kind === 'block' ? 'block' : 'remove' }}
+              </UButton>
+            </div>
+          </template>
+        </DialogShell>
+
         <div class="activity-feed">
           <div v-if="loading" class="lb-empty">loading_</div>
           <template v-else-if="events.length">
@@ -192,36 +223,58 @@ const peopleMsg = ref('')
 
 // Menu items for one person: remove (followers only) and block. The glyphs follow
 // the app's existing glyph icons (sidebar); the label carries the meaning.
+// Both steps can't be undone from here, so each opens a warn confirm first
+// (design system §9 rule 9).
 function personMenu(userId: string, handle: string, isFollower: boolean) {
   const items: { label: string; glyph: string; onSelect: () => void }[] = []
-  if (isFollower) items.push({ label: 'remove follower', glyph: '⊖', onSelect: () => removeFollower(userId, handle) })
-  items.push({ label: 'block user', glyph: '⊘', onSelect: () => blockUser(userId, handle) })
+  if (isFollower) items.push({ label: 'remove follower', glyph: '⊖', onSelect: () => askConfirm('remove', userId, handle) })
+  items.push({ label: 'block user', glyph: '⊘', onSelect: () => askConfirm('block', userId, handle) })
   return [items]
 }
 
-async function removeFollower(userId: string, handle: string) {
-  answering.value = userId
+interface PendingAction { kind: 'remove' | 'block'; userId: string; handle: string }
+const pending = ref<PendingAction | null>(null)
+const showConfirm = ref(false)
+const confirmError = ref('')
+const confirming = ref(false)
+
+function askConfirm(kind: PendingAction['kind'], userId: string, handle: string) {
+  pending.value = { kind, userId, handle }
+  confirmError.value = ''
   peopleMsg.value = ''
-  try {
-    await apiFetch('/api/network/followers', { method: 'POST', body: { follower_id: userId } })
-    followers.value = followers.value.filter(f => f.follower_id !== userId)
-    peopleMsg.value = `${handle} no longer follows you`
-  }
-  catch { peopleMsg.value = `Could not remove ${handle}. Try again.` }
-  finally { answering.value = null }
+  showConfirm.value = true
 }
 
-async function blockUser(userId: string, handle: string) {
-  answering.value = userId
-  peopleMsg.value = ''
+async function confirmAction() {
+  const action = pending.value
+  if (!action) return
+  confirming.value = true
+  answering.value = action.userId
+  confirmError.value = ''
   try {
-    await apiFetch('/api/network/block', { method: 'POST', body: { user_id: userId, block: true } })
-    followers.value = followers.value.filter(f => f.follower_id !== userId)
-    requests.value = requests.value.filter(r => r.follower_id !== userId)
-    peopleMsg.value = `${handle} is blocked · unblock in my_profile`
+    if (action.kind === 'remove') {
+      await apiFetch('/api/network/followers', { method: 'POST', body: { follower_id: action.userId } })
+      followers.value = followers.value.filter(f => f.follower_id !== action.userId)
+      peopleMsg.value = `${action.handle} no longer follows you`
+    }
+    else {
+      await apiFetch('/api/network/block', { method: 'POST', body: { user_id: action.userId, block: true } })
+      followers.value = followers.value.filter(f => f.follower_id !== action.userId)
+      requests.value = requests.value.filter(r => r.follower_id !== action.userId)
+      peopleMsg.value = `${action.handle} is blocked · unblock in my_profile`
+    }
+    showConfirm.value = false
   }
-  catch { peopleMsg.value = `Could not block ${handle}. Try again.` }
-  finally { answering.value = null }
+  catch {
+    // The dialog stays open so the failure is read where the step was taken.
+    confirmError.value = action.kind === 'remove'
+      ? `Could not remove ${action.handle}. Try again.`
+      : `Could not block ${action.handle}. Try again.`
+  }
+  finally {
+    confirming.value = false
+    answering.value = null
+  }
 }
 
 async function answer(followerId: string, approve: boolean) {
@@ -442,4 +495,8 @@ onMounted(async () => {
   .col-bar { grid-area: bar; }
   .col-sample { grid-area: sample; }
 }
+.dialog-stack { display: flex; flex-direction: column; gap: 14px; }
+.dialog-copy { font-size: 14px; color: var(--psy-text-muted); }
+.dialog-error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--psy-locked-text); }
+.modal-footer-btns { display: flex; gap: 12px; justify-content: flex-end; width: 100%; }
 </style>
