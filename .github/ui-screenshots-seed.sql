@@ -200,13 +200,14 @@ BEGIN
     NULL, 0, base + interval '39 days 2 hours');
 
   -- Five other operators with 22 crowd-scored sessions each (enough to rank on
-  -- the leaderboard), plus three locked sessions each waiting for the viewer.
+  -- the leaderboard). Each has a different number of crowd hits (8, 10, 12, 14
+  -- and 16), so no two tie and the board's order is the same on every run, plus three locked sessions each waiting for the viewer.
   FOR o IN 1..5 LOOP
     others := ARRAY(SELECT x FROM unnest(everyone) x WHERE x <> ops[o]);
     FOR i IN 1..22 LOOP
       n := n + 1;
       PERFORM pg_temp.shots_session(ops[o], gen_random_uuid(), 'revealed', n, (i + o) % 3 = 0,
-        others, CASE WHEN (i + o) % 2 = 0 THEN 4 ELSE 1 + (o % 3) END,
+        others, CASE WHEN i <= 6 + 2 * o THEN 4 ELSE 1 END,
         base + make_interval(days => (i + o) % 30, hours => o));
     END LOOP;
     FOR i IN 1..3 LOOP
