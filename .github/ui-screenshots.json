@@ -29,6 +29,7 @@
     }
   ],
   "wait_ms": 1200,
+  "full_page": false,
   "loading_selectors": [
     ".loading",
     ".empty-state:not(.empty-state--block)",
