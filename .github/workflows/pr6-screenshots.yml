@@ -61,10 +61,10 @@ jobs:
       - name: Commit the images to this branch
         working-directory: after
         run: |
-          mkdir -p pr6-shots-out && cp ../shots/*.png pr6-shots-out/
+          rm -rf pr6-shots-out && mkdir -p pr6-shots-out && cp ../shots/*.png pr6-shots-out/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pr6-shots-out && git commit -m "PR 6 stand-in screenshots (one-off run)" && git push origin HEAD:claude/pr6-screenshots
+          git add -A pr6-shots-out && git commit -m "PR 6 stand-in screenshots (one-off run)" && git push origin HEAD:claude/pr6-screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

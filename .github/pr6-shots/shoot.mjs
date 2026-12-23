@@ -1,56 +1,91 @@
-// Before (main, :3001) and after (PR 6, :3002) screenshots with stand-in data.
+// Retakes for PR 6 (Dec 23 recheck). Before (main, :3001) and after (PR 6, :3002)
+// use the same stand-in session on both sides, so the data matches. No masks.
+// For shots scrolled to a section, fixed and sticky bars outside that section
+// are hidden so they can't land on top of it.
 import { readFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 const { chromium } = createRequire('/tmp/pw/package.json')('playwright')
 
 const seed = JSON.parse(readFileSync('seed.json', 'utf8'))
 const { ids, users } = seed
+const cap = `/session/${ids.capturing}/capture`
+
+// Marks an element with data-shot so it can be shot or scrolled to.
+const MARK = {
+  header: () => { let e = document.querySelector('.ref-token'); while (e && !e.querySelector('.stage-dot, .save-status')) e = e.parentElement; e?.setAttribute('data-shot', '') },
+  gestalt: () => {
+    let e = [...document.querySelectorAll('button')].find(b => b.innerText.trim().replace(/^✓\s*/, '') === 'land')
+    while (e && !(/energy/i.test(e.innerText) && /gestalt/i.test(e.innerText))) e = e.parentElement
+    e?.setAttribute('data-shot', '')
+  },
+  sketch: () => {
+    const c = [...document.querySelectorAll('canvas')].pop()
+    let e = c; while (e && !/sketch/i.test(e.innerText || '')) e = e.parentElement
+    e?.setAttribute('data-shot', '')
+  },
+}
+
 const SHOTS = [
-  { name: 'privacy-notice', user: 'notice', path: '/history' },
-  { name: 'settings-privacy-blocked', user: 'viewer', path: '/settings', full: true },
-  { name: 'settings-blocked-users', user: 'viewer', path: '/settings', scroll: true },
-  { name: 'network-requests-followers', user: 'viewer', path: '/leaderboard', full: true },
-  { name: 'network-follower-menu', user: 'viewer', path: '/leaderboard', click: 'button[aria-label^="options for follower"]' },
-  { name: 'capture-sketch-toolbar', user: 'viewer', path: `/session/${ids.capturing}/capture`, full: true },
-  { name: 'judge', user: 'judge', path: `/session/${ids.locked}/judge`, full: true },
-  { name: 'reveal', user: 'reveal', path: `/session/${ids.judged}/reveal`, wait: 9000 },
-  { name: 'result', user: 'viewer', path: `/session/${ids.result}/result`, full: true },
-  { name: 'review-others', user: 'viewer', path: '/review_others', full: true },
-  { name: 'history-rows', user: 'viewer', path: '/history', full: true },
-  { name: 'score-info-dialog', user: 'viewer', path: '/history', click: '.score-info' },
-  { name: 'stats-data', user: 'viewer', path: '/stats', full: true },
-  { name: 'stats-info-dialog', user: 'viewer', path: '/stats', click: 'button:has-text("what these mean")' },
-  { name: 'new-session-warning', user: 'viewer', path: '/sessions', click: 'button:has-text("begin viewing subject")' },
+  { name: 'capture-sketch-toolbar', user: 'viewer', path: cap, mark: 'sketch', scrollTo: true },
+  { name: 'worksheet-top', user: 'viewer', path: cap },
+  { name: 'worksheet-bottom', user: 'viewer', path: cap, bottom: true },
+  { name: 'worksheet-500px', user: 'viewer', path: cap, width: 500 },
+  { name: 'worksheet-dark', user: 'viewer', path: cap, dark: true },
+  { name: 'gestalt-chips', user: 'viewer', path: cap, mark: 'gestalt', element: true },
+  { name: 'save-status', user: 'viewer', path: cap, mark: 'header', element: true },
+  { name: 'lock-dialog', user: 'viewer', path: cap, click: 'button:has-text("lock_session")' },
+  { name: 'cool-down', user: 'viewer', path: `/session/${ids.capturing}/cool-down`, wait: 2000 },
+  { name: 'screen-header', user: 'empty', path: '/history' },
+  { name: 'home-light', user: 'empty', path: '/' },
 ]
 const BASES = { before: 'http://127.0.0.1:3001', after: 'http://127.0.0.1:3002' }
+
+async function hideBarsOutside(page) {
+  await page.evaluate(() => {
+    const t = document.querySelector('[data-shot]')
+    for (const el of document.querySelectorAll('body *')) {
+      const p = getComputedStyle(el).position
+      if ((p === 'fixed' || p === 'sticky') && t && !el.contains(t) && !t.contains(el)) el.style.visibility = 'hidden'
+    }
+  })
+}
 
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch()
 for (const shot of SHOTS) {
   for (const [side, base] of Object.entries(BASES)) {
     const u = users[shot.user]
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' })
-    await ctx.addInitScript(([session, handle]) => {
+    const scheme = shot.dark ? 'dark' : 'light'
+    const ctx = await browser.newContext({ viewport: { width: shot.width || 1280, height: 900 }, colorScheme: scheme })
+    await ctx.addInitScript(([session, handle, mode]) => {
       localStorage.setItem('psy_kick_auth', JSON.stringify(session))
       localStorage.setItem('psy_kick_handle', handle)
-      localStorage.setItem('nuxt-color-mode', 'light')
-    }, [u.session, u.handle])
+      localStorage.setItem('nuxt-color-mode', mode)
+    }, [u.session, u.handle, scheme])
     const page = await ctx.newPage()
     try {
       await page.goto(base + shot.path, { waitUntil: 'networkidle', timeout: 30000 })
-      await page.waitForFunction(() => !document.body.innerText.includes('loading_'), null, { timeout: 15000 }).catch(() => {})
-      await page.waitForTimeout(1200)
+      await page.waitForFunction(() => !document.body.innerText.includes('loading_'), null, { timeout: 20000 })
+      await page.waitForTimeout(1500)
       if (shot.wait) await page.waitForTimeout(shot.wait)
-      if (shot.scroll) {
-        await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTo(0, 1e6); window.scrollTo(0, 1e6) })
+      if (shot.mark) await page.evaluate(MARK[shot.mark])
+      const target = page.locator('[data-shot]').first()
+      if (shot.mark && !(await target.count())) throw new Error('nothing to mark')
+      if (shot.scrollTo) {
+        await target.evaluate(e => e.scrollIntoView({ block: 'center' }))
+        await hideBarsOutside(page)
+        await page.waitForTimeout(500)
+      }
+      if (shot.bottom) {
+        await page.evaluate(() => { for (const m of document.querySelectorAll('main, .psy-main, body *')) if (m.scrollHeight > m.clientHeight + 10 && getComputedStyle(m).overflowY !== 'visible') m.scrollTo(0, 1e6); window.scrollTo(0, 1e6) })
         await page.waitForTimeout(500)
       }
       if (shot.click) {
-        const el = page.locator(shot.click).first()
-        if (await el.count()) { await el.click(); await page.waitForTimeout(800) }
-        else console.log(`${shot.name} ${side}: nothing matches ${shot.click}`)
+        await page.locator(shot.click).first().click()
+        await page.waitForTimeout(900)
       }
-      await page.screenshot({ path: `shots/${shot.name}-${side}.png`, fullPage: !!shot.full && !shot.click })
+      if (shot.element) await target.screenshot({ path: `shots/${shot.name}-${side}.png` })
+      else await page.screenshot({ path: `shots/${shot.name}-${side}.png` })
       console.log('ok', shot.name, side)
     }
     catch (e) { console.log('FAIL', shot.name, side, e.message) }

@@ -70,6 +70,7 @@ const follower = await makeUser('operator_rigel')
 const requester = await makeUser('operator_deneb')
 const blocked = await makeUser('operator_spica')
 const notice = await makeUser('operator_altair')
+const empty = await makeUser('operator_mira')
 
 // Viewer: four finished sessions (history, stats, result) and one in progress.
 const done = []
@@ -93,7 +94,7 @@ await admin.from('profiles').update({ privacy_notice_pending: true }).eq('id', n
 mkdirSync('shots', { recursive: true })
 const pick = u => ({ handle: u.handle, session: u.session })
 writeFileSync('seed.json', JSON.stringify({
-  users: { viewer: pick(viewer), judge: pick(judgeUser), reveal: pick(revealUser), notice: pick(notice) },
+  users: { viewer: pick(viewer), judge: pick(judgeUser), reveal: pick(revealUser), notice: pick(notice), empty: pick(empty) },
   ids: { result: done[0], capturing, locked, judged },
 }, null, 2))
 console.log('seeded', { result: done[0], capturing, locked, judged })
