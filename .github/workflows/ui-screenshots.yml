@@ -71,7 +71,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # 3.x drops the [inbucket] section that supabase/config.toml still uses.
+          version: 2.122.1
       # The PR's own migrations and supabase/seed.sql, on a database that only
       # lives for this job. Both builds (before and after) use it.
       - name: Start a local database with stand-in data
