@@ -1,0 +1,18 @@
+# One-off: write PR 6's before and after pairs into its description as images.
+name: PR 6 screenshots in the description
+on:
+  push:
+    branches: [claude/pr6-screenshots]
+    paths: ['.github/pr6-shots/describe.mjs', '.github/pr6-shots/pairs.json', '.github/workflows/pr6-describe.yml']
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  describe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/pr6-shots/describe.mjs
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }

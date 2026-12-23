@@ -1,0 +1,148 @@
+[
+ [
+  "Worksheet top: lead line, header save status, labelled stage links, field hints, ✓ selected chip, senses as tabs with a dot on a filled sense (stand-in data)",
+  "worksheet-top"
+ ],
+ [
+  "Selected gestalt chip (2.5×) (stand-in data)",
+  "gestalt-chips"
+ ],
+ [
+  "Save status and stage links (2×) (stand-in data)",
+  "save-status"
+ ],
+ [
+  "Worksheet bottom: one set-aside card, 11 px labels, tan lock button (stand-in data)",
+  "worksheet-bottom"
+ ],
+ [
+  "Worksheet at 500 px (stand-in data)",
+  "worksheet-500px"
+ ],
+ [
+  "Worksheet, dark (stand-in data)",
+  "worksheet-dark"
+ ],
+ [
+  "Lock dialog: tan confirm, reference in highlighted text (1.5×) (stand-in data)",
+  "lock-dialog"
+ ],
+ [
+  "Discard dialog: red-600 confirm, neutral keep_going (1.5×)",
+  "discard-dialog"
+ ],
+ [
+  "Cool-down: tan begin button, pause_animation control (stand-in data)",
+  "cool-down"
+ ],
+ [
+  "Sessions: `UButton`s, darker tan, darker faint text",
+  "sessions"
+ ],
+ [
+  "Home, light: hero button in the mono action style, sidebar buttons, darker faint text (stand-in data)",
+  "home-light"
+ ],
+ [
+  "Home, dark",
+  "home-dark"
+ ],
+ [
+  "Home at 500 px: menu button",
+  "home-500px"
+ ],
+ [
+  "Sign-in dialog: 11 px labels, \"username or email\", tan submit, `UButton` close and Google (1.25×)",
+  "sign-in"
+ ],
+ [
+  "Screen header (shared `ScreenHeader`) and filters, history (stand-in data)",
+  "screen-header"
+ ],
+ [
+  "Sign-up form: private-account switch (on by default) with its hint, added with private accounts",
+  "sign-up-private"
+ ],
+ [
+  "How-it-works dialog (sessions page): `UButton` back, next and dismiss",
+  "how-it-works"
+ ],
+ [
+  "Password reset page: 11 px label, tan `UButton` submit",
+  "password-reset"
+ ],
+ [
+  "Email confirm page, failed link state",
+  "confirm-failed"
+ ],
+ [
+  "Privacy notice above every screen, for an account from before private accounts (stand-in data)",
+  "privacy-notice"
+ ],
+ [
+  "my_profile: privacy card with the private-account switch (stand-in data)",
+  "settings-privacy-blocked"
+ ],
+ [
+  "my_profile: blocked_users list with unblock (stand-in data)",
+  "settings-blocked-users"
+ ],
+ [
+  "Network page: follow requests (approve, decline) and followers list (stand-in data)",
+  "network-requests-followers"
+ ],
+ [
+  "Network page: ⋯ menu on a follower (remove follower, block user) (stand-in data)",
+  "network-follower-menu"
+ ],
+ [
+  "Worksheet with a session in progress: sketch toolbar, stage links, sense tabs (stand-in data)",
+  "capture-sketch-toolbar"
+ ],
+ [
+  "Judge: rank the four images (stand-in data)",
+  "judge"
+ ],
+ [
+  "Reveal: target shown, view_score button (stand-in data)",
+  "reveal"
+ ],
+ [
+  "Result: miss, running stats, what-these-mean button (stand-in data)",
+  "result"
+ ],
+ [
+  "review_others with sessions waiting (stand-in data)",
+  "review-others"
+ ],
+ [
+  "History with sessions: rows, crowd column, pool switches (stand-in data)",
+  "history-rows"
+ ],
+ [
+  "History: self vs crowd dialog (stand-in data)",
+  "score-info-dialog"
+ ],
+ [
+  "Stats with judged sessions (stand-in data)",
+  "stats-data"
+ ],
+ [
+  "Stats: what these numbers mean dialog (stand-in data)",
+  "stats-info-dialog"
+ ],
+ [
+  "Sessions: one session at a time warning (stand-in data)",
+  "new-session-warning"
+ ],
+ [
+  "Network page: confirm before removing a follower (new in this PR, stand-in data)",
+  "network-remove-confirm",
+  "new"
+ ],
+ [
+  "Network page: confirm before blocking a user (new in this PR, stand-in data)",
+  "network-block-confirm",
+  "new"
+ ]
+]
