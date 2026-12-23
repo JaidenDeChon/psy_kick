@@ -63,11 +63,11 @@ BEGIN
     tgt   := ((n * 5) % 6) + 1;          -- which category is the target
     rank  := ((n * 7) % 4) + 1;          -- where the owner ranked it (1 = hit)
 
-    INSERT INTO sessions (id, user_id, target_id, reference_number, status, notes,
-                          created_at, locked_at, revealed_at, judged_at)
-    VALUES (sid, owner, t[tgt], 'RV-' || lpad((4100 + n)::text, 4, '0'), 'revealed',
-            'cool, layered, a low hum',
-            day, day + interval '12 minutes', day + interval '15 minutes', day + interval '14 minutes');
+    -- Insert while still capturing (the lock triggers refuse impressions on a
+    -- locked session), then lock, judge and reveal it below.
+    INSERT INTO sessions (id, user_id, target_id, reference_number, status, notes, created_at)
+    VALUES (sid, owner, t[tgt], 'RV-' || lpad((4100 + n)::text, 4, '0'), 'capturing',
+            'cool, layered, a low hum', day);
 
     INSERT INTO session_candidates (session_id, image_id, is_target, slot, judged_rank)
     SELECT sid, t[((tgt - 1 + k) % 6) + 1], k = 0, ((k + n) % 4) + 1,
@@ -84,5 +84,10 @@ BEGIN
 
     INSERT INTO judgements (session_id, judger_id, ranking, hit, created_at)
     VALUES (sid, owner, '{}', rank = 1, day + interval '14 minutes');
+
+    UPDATE sessions
+    SET status = 'revealed', locked_at = day + interval '12 minutes',
+        judged_at = day + interval '14 minutes', revealed_at = day + interval '15 minutes'
+    WHERE id = sid;
   END LOOP;
 END $$;
