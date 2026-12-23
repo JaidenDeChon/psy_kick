@@ -31,10 +31,10 @@
   "wait_ms": 1200,
   "auth": {
     "login_path": "/",
-    "open_selector": ".footer-auth",
+    "open_selector": "button:has-text(\"sign_in / sign_up\")",
     "email_selector": "#auth-identity",
     "password_selector": "#auth-password",
-    "submit_selector": "form button.primary[type=submit]"
+    "submit_selector": "form button[type=submit]"
   },
   "routes": [
     {
@@ -42,11 +42,27 @@
       "path": "/"
     },
     {
+      "name": "Skip link and focus ring",
+      "path": "/",
+      "actions": [
+        {
+          "press": "Tab"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ],
+      "full_page": false
+    },
+    {
       "name": "Sign-in dialog",
       "path": "/",
       "actions": [
         {
-          "click": ".footer-auth"
+          "click": "button:has-text(\"sign_in / sign_up\")"
         },
         {
           "wait_for": "#auth-identity"
@@ -61,7 +77,7 @@
       "path": "/",
       "actions": [
         {
-          "click": ".footer-auth"
+          "click": "button:has-text(\"sign_in / sign_up\")"
         },
         {
           "wait_for": "#auth-identity"
@@ -82,7 +98,7 @@
       "path": "/",
       "actions": [
         {
-          "click": ".footer-auth"
+          "click": "button:has-text(\"sign_in / sign_up\")"
         },
         {
           "wait_for": "#auth-identity"
@@ -113,27 +129,42 @@
     {
       "name": "Sessions",
       "path": "/sessions",
-      "auth": true
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
     },
     {
       "name": "History",
       "path": "/history",
-      "auth": true
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
     },
     {
       "name": "Stats",
       "path": "/stats",
-      "auth": true
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
     },
     {
       "name": "Review others",
       "path": "/review_others",
-      "auth": true
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
     },
     {
       "name": "Settings",
       "path": "/settings",
-      "auth": true
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
     },
     {
       "name": "How sessions work dialog",
@@ -141,11 +172,14 @@
       "auth": true,
       "actions": [
         {
-          "click": ".card-help"
+          "click": "button:has-text(\"how does this work?\")"
         },
         {
           "wait": 500
         }
+      ],
+      "viewports": [
+        "desktop"
       ]
     },
     {
@@ -154,11 +188,14 @@
       "auth": true,
       "actions": [
         {
-          "click": ".score-info"
+          "click": "button[aria-label=\"what self and crowd mean\"]"
         },
         {
           "wait": 500
         }
+      ],
+      "viewports": [
+        "desktop"
       ]
     },
     {
@@ -167,11 +204,55 @@
       "auth": true,
       "actions": [
         {
-          "click": ".detail-info"
+          "click": "button:has-text(\"what these mean\")"
         },
         {
           "wait": 500
         }
+      ],
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Session cool-down",
+      "path": "/session/00000000-0000-4000-8000-000000000001/cool-down",
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Session capture",
+      "path": "/session/00000000-0000-4000-8000-000000000001/capture",
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Session judge",
+      "path": "/session/00000000-0000-4000-8000-000000000002/judge",
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Session reveal",
+      "path": "/session/00000000-0000-4000-8000-000000000003/reveal",
+      "auth": true,
+      "viewports": [
+        "desktop"
+      ],
+      "wait_ms": 3000
+    },
+    {
+      "name": "Session result",
+      "path": "/session/00000000-0000-4000-8000-000000000003/result",
+      "auth": true,
+      "viewports": [
+        "desktop"
       ]
     }
   ]
