@@ -24,6 +24,8 @@ on:
       - "**/vite.config.*"
       - "public/**"
       - ".github/ui-screenshots.json"
+      - ".github/ui-screenshots-seed.sql"
+      - "supabase/**"
       - ".github/workflows/ui-screenshots.yml"
   workflow_dispatch:
     inputs:
@@ -54,23 +56,38 @@ jobs:
     # Playwright's Chromium doesn't support Ubuntu 26.04 yet.
     runs-on: ubuntu-24.04
     timeout-minutes: 75
-    # Only needed when some pages need a sign-in (see "auth" in the settings file).
+    # Signed-in screens use a made-up account on a throwaway local database that
+    # this job starts and fills with stand-in data. Nothing here touches production.
     env:
-      UI_SHOTS_EMAIL: ${{ secrets.UI_SHOTS_EMAIL }}
-      UI_SHOTS_PASSWORD: ${{ secrets.UI_SHOTS_PASSWORD }}
+      UI_SHOTS_EMAIL: shots@example.com
+      UI_SHOTS_PASSWORD: shots-password-1
+      # nuxt.config builds for Netlify; the runner serves the app with Node instead.
+      NITRO_PRESET: node-server
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', inputs.pr) }}
           fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # The PR's own migrations and supabase/seed.sql, on a database that only
+      # lives for this job. Both builds (before and after) use it.
+      - name: Start a local database with stand-in data
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+          docker exec -i supabase_db_psy_kick psql -U postgres -v ON_ERROR_STOP=1 < .github/ui-screenshots-seed.sql
+          supabase status -o env | sed -n \
+            -e 's/^API_URL="\(.*\)"$/NUXT_PUBLIC_SUPABASE_URL=\1/p' \
+            -e 's/^ANON_KEY="\(.*\)"$/NUXT_PUBLIC_SUPABASE_ANON_KEY=\1/p' \
+            -e 's/^SERVICE_ROLE_KEY="\(.*\)"$/NUXT_SUPABASE_SERVICE_KEY=\1/p' >> "$GITHUB_ENV"
       - uses: JaidenDeChon/PR-audits-and-workflows/ui-screenshots@main
         with:
           pr: ${{ inputs.pr }}
-          # Preview mode (default): before is production, after is the PR's deploy
-          # preview. Set before_url, after_url and wait_for in the settings file.
-          #
-          # Build mode: no deploy previews. The runner builds and serves both commits.
-          # mode: build
-          # install_command: npm ci
-          # build_command: npm run build
-          # start_command: node .output/server/index.mjs
+          # Build mode: the runner builds and serves the base and head commits,
+          # both pointed at the local database above.
+          mode: build
+          install_command: bun install --frozen-lockfile
+          build_command: bun run build
+          start_command: node .output/server/index.mjs

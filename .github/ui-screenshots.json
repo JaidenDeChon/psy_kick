@@ -1,9 +1,4 @@
 {
-  "before_url": "https://psy-kick.me",
-  "after_url": "https://deploy-preview-{pr}--psy-kick.netlify.app",
-  "wait_for": [
-    "deploy/netlify"
-  ],
   "viewports": [
     {
       "name": "desktop",
