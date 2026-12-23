@@ -59,6 +59,7 @@ ROLLBACK;
 BEGIN; SET LOCAL ROLE anon;
 SELECT pg_temp.must_fail('A11 no-token read of targets', $$SELECT * FROM public.targets$$);
 SELECT pg_temp.must_fail('A13 verified-account oracle', $$SELECT public.is_cloud_verified('a0000000-0000-0000-0000-000000000001')$$);
+SELECT pg_temp.must_fail('A19 call the dashboard''s rls_auto_enable over RPC', $$SELECT public.rls_auto_enable()$$);
 ROLLBACK;
 
 -- ── Integrity rules that hold even for the service role (server bugs) ──
@@ -139,6 +140,20 @@ DO $t$ BEGIN
     RAISE EXCEPTION 'FAIL P20 a block hides the account from everyone';
   END IF;
   RAISE WARNING 'ok   P13–P18 private by default; only the owner and approved followers see a private account; public is open; P19–P20 a block hides results from the blocked user only';
+END $t$;
+ROLLBACK;
+
+-- The auto-RLS event trigger still works after its RPC access was closed.
+BEGIN;
+CREATE TABLE public.p11_new_table (id int);
+DO $t$ BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.p11_new_table'::regclass) THEN
+    RAISE EXCEPTION 'FAIL P11 a new public table did not get RLS';
+  END IF;
+  IF has_table_privilege('anon', 'public.p11_new_table', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL P12 a new public table is readable by anon';
+  END IF;
+  RAISE WARNING 'ok   P11 new tables still get RLS automatically; P12 and no client grant';
 END $t$;
 ROLLBACK;
 

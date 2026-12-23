@@ -145,7 +145,7 @@ Set in `nuxt.config.ts` `routeRules`:
 - Anonymous sign-ins stay on (the app needs them), with Supabase's CAPTCHA or rate limits for anonymous sign-ins considered if abuse appears.
 - Redirect allow-list as in §5.3. Email confirmation required for email/password sign-ups.
 - The `targets` bucket stays private with no storage policies; images are only served as short-lived signed URLs (5 minutes for judging, 1 hour for history thumbnails).
-- Security Advisor shows no ERROR-level finding. `rls_auto_enable` (created by the dashboard, not by a migration) should not be executable by `anon`/`authenticated`.
+- Security Advisor shows no ERROR-level finding. `rls_auto_enable` (created by the dashboard, not by a migration) keeps its event trigger but is not executable by `anon`/`authenticated`; migration 008 revokes it.
 
 ### Change log
 - 2026-12-22 v1: written with the full audit (`docs/security/audits/2026-12-22-full-audit.md`).

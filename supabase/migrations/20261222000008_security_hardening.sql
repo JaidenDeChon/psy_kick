@@ -63,6 +63,17 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 REVOKE ALL ON FUNCTION public.is_cloud_verified(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_cloud_verified(uuid) TO service_role;
 
+-- rls_auto_enable() was made by the Supabase dashboard (not by a migration). Its
+-- event trigger, ensure_rls, still switches RLS on for every new public table, so it
+-- stays; only REST/RPC access goes (Supabase linter 0028/0029). An event trigger's
+-- function runs without an EXECUTE check, so the trigger keeps working.
+DO $$
+BEGIN
+  IF to_regprocedure('public.rls_auto_enable()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
+  END IF;
+END $$;
+
 -- Trigger functions: pin search_path (Supabase linter 0011) and close RPC access.
 ALTER FUNCTION public.enforce_session_not_locked() SET search_path = public, pg_temp;
 ALTER FUNCTION public.enforce_notes_not_locked()   SET search_path = public, pg_temp;
