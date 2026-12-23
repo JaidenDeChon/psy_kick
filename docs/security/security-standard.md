@@ -99,7 +99,7 @@ Database CHECK constraints (migration 008) are a looser backstop: sketch/ideogra
 - **Must:** whether someone may see another account's hits, misses or released sessions is decided by `public.can_view_results(viewer, owner)` and its rule only: yourself, a public account, or an **accepted** follower. Routes that show another user's results (`network/activity`, and any new one) read accepted follows only.
 - **Must:** a follow to a private account is stored as `pending` and only the followed account can accept or decline it (`network/requests`, followee taken from the session, never the body). Re-following never changes an existing edge's status. Going public accepts pending requests; going private keeps existing followers.
 - **Must:** private accounts don't appear in public leaderboard standings; the owner still sees their own row.
-- **Must:** a block (`public.blocks`, written only by `network/block` as the session user) means the blocked user can't follow, request to follow or see the blocker's results (`can_view_results` checks it first), and the blocker drops out of the blocked user's leaderboard. Blocking deletes follows between the two in both directions; a follow attempt by someone you blocked gets a plain "user not found". Owners can remove a follower (`network/followers`) and unblock in settings (`network/blocks`).
+- **Must:** a block (`public.blocks`, written only by `network/block` as the session user) means the blocked user can't follow, request to follow or see the blocker's results (`can_view_results` checks it first), and the blocker drops out of the blocked user's leaderboard. Blocking deletes follows between the two in both directions; a follow attempt by someone you blocked gets a plain "user not found". Owners can remove a follower (`network/followers`) and unblock in settings (`network/blocks`). Remove and block each open a warn confirm that says what happens before anything is sent, and a failure shows in that dialog in the error-text colour.
 - Accounts that existed before migration 009 became private; their existing followers stayed approved, and each signed-up account sees a one-time notice saying so (`profiles.privacy_notice_pending`, dismissed through `profile/privacy-notice` or by changing the setting).
 
 ### 5.2 Sign-in
@@ -145,7 +145,7 @@ Set in `nuxt.config.ts` `routeRules`:
 - Anonymous sign-ins stay on (the app needs them), with Supabase's CAPTCHA or rate limits for anonymous sign-ins considered if abuse appears.
 - Redirect allow-list as in §5.3. Email confirmation required for email/password sign-ups.
 - The `targets` bucket stays private with no storage policies; images are only served as short-lived signed URLs (5 minutes for judging, 1 hour for history thumbnails).
-- Security Advisor shows no ERROR-level finding. `rls_auto_enable` (created by the dashboard, not by a migration) should not be executable by `anon`/`authenticated`.
+- Security Advisor shows no ERROR-level finding. `rls_auto_enable` (created by the dashboard, not by a migration) keeps its event trigger but is not executable by `anon`/`authenticated`; migration 008 revokes it.
 
 ### Change log
 - 2026-12-22 v1: written with the full audit (`docs/security/audits/2026-12-22-full-audit.md`).
