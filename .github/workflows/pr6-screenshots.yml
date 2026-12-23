@@ -6,6 +6,8 @@ name: PR 6 screenshots (stand-in data)
 on:
   push:
     branches: [claude/pr6-screenshots]
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-24.04
@@ -56,6 +58,13 @@ jobs:
         run: NODE_PATH=/tmp/pw/node_modules node after/.github/pr6-shots/shoot.mjs
       - if: always()
         run: tail -n 60 before.log after.log || true
+      - name: Commit the images to this branch
+        working-directory: after
+        run: |
+          mkdir -p pr6-shots-out && cp ../shots/*.png pr6-shots-out/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pr6-shots-out && git commit -m "PR 6 stand-in screenshots (one-off run)" && git push origin HEAD:claude/pr6-screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
