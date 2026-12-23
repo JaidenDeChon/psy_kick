@@ -18,8 +18,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: supabase/setup-cli@v1
-        with: { version: latest }
       - name: Start local Supabase (all migrations + seed targets)
         working-directory: after
         run: |
@@ -31,8 +29,8 @@ jobs:
           s = re.sub(r'\n\[inbucket\][^\[]*', '\n', s)
           open(p, 'w').write(s)
           PY
-          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
-          supabase status -o env | sed 's/^/SB_/' >> "$GITHUB_ENV"
+          npx -y supabase@latest start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+          npx -y supabase@latest status -o env | sed 's/^/SB_/' >> "$GITHUB_ENV"
       - name: Build before and after
         run: |
           for d in before after; do
