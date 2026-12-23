@@ -19,7 +19,7 @@
     "seed:upload": "bun run scripts/upload-seed.ts"
   },
   "dependencies": {
-    "@nuxt/fonts": "^0.14.0",
+    "@nuxt/fonts": "^1.2.2",
     "@nuxt/ui": "^4.13.3",
     "@supabase/supabase-js": "^2.121.0",
     "@types/bun": "^1.5.0",
