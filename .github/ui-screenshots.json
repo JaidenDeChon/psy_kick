@@ -31,7 +31,10 @@
   "wait_ms": 1200,
   "auth": {
     "login_path": "/",
-    "open_selector": "button:has-text(\"sign_in / sign_up\")",
+    "open_selector": [
+      ".topbar-menu",
+      "button:has-text(\"sign_in / sign_up\")"
+    ],
     "email_selector": "#auth-identity",
     "password_selector": "#auth-password",
     "submit_selector": "form button[type=submit]"
@@ -129,42 +132,27 @@
     {
       "name": "Sessions",
       "path": "/sessions",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "History",
       "path": "/history",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "Stats",
       "path": "/stats",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "Review others",
       "path": "/review_others",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "Settings",
       "path": "/settings",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "How sessions work dialog",
@@ -177,9 +165,6 @@
         {
           "wait": 500
         }
-      ],
-      "viewports": [
-        "desktop"
       ]
     },
     {
@@ -193,9 +178,6 @@
         {
           "wait": 500
         }
-      ],
-      "viewports": [
-        "desktop"
       ]
     },
     {
@@ -209,51 +191,33 @@
         {
           "wait": 500
         }
-      ],
-      "viewports": [
-        "desktop"
       ]
     },
     {
       "name": "Session cool-down",
       "path": "/session/00000000-0000-4000-8000-000000000001/cool-down",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "Session capture",
       "path": "/session/00000000-0000-4000-8000-000000000001/capture",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "Session judge",
       "path": "/session/00000000-0000-4000-8000-000000000002/judge",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     },
     {
       "name": "Session reveal",
       "path": "/session/00000000-0000-4000-8000-000000000003/reveal",
       "auth": true,
-      "viewports": [
-        "desktop"
-      ],
       "wait_ms": 3000
     },
     {
       "name": "Session result",
       "path": "/session/00000000-0000-4000-8000-000000000003/result",
-      "auth": true,
-      "viewports": [
-        "desktop"
-      ]
+      "auth": true
     }
   ]
 }
