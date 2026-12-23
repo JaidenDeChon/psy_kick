@@ -1,6 +1,7 @@
 // Before (main, :3001) and after (PR 6, :3002) screenshots with stand-in data.
 import { readFileSync, mkdirSync } from 'node:fs'
-import { chromium } from 'playwright'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire('/tmp/pw/package.json')('playwright')
 
 const seed = JSON.parse(readFileSync('seed.json', 'utf8'))
 const { ids, users } = seed
