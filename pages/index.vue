@@ -2,7 +2,7 @@
   <section class="home-hero">
     <div class="hero-eyebrow">// remote viewing practice · blind sessions · score tracking</div>
 
-    <h1 class="hero-wordmark">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></h1>
+    <h1 class="hero-wordmark">psy_kick test<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></h1>
 
     <p class="hero-lede">
       <strong>Ready when you are.</strong> When you start, we'll pick a target image for you to remote view.

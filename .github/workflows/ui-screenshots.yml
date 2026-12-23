@@ -83,7 +83,7 @@ jobs:
             -e 's/^API_URL="\(.*\)"$/NUXT_PUBLIC_SUPABASE_URL=\1/p' \
             -e 's/^ANON_KEY="\(.*\)"$/NUXT_PUBLIC_SUPABASE_ANON_KEY=\1/p' \
             -e 's/^SERVICE_ROLE_KEY="\(.*\)"$/NUXT_SUPABASE_SERVICE_KEY=\1/p' >> "$GITHUB_ENV"
-      - uses: JaidenDeChon/PR-audits-and-workflows/ui-screenshots@main
+      - uses: JaidenDeChon/PR-audits-and-workflows/ui-screenshots@claude/ui-screenshots-every-screen
         with:
           pr: ${{ inputs.pr }}
           # Build mode: the runner builds and serves the base and head commits,
