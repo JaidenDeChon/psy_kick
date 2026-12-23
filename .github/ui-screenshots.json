@@ -29,6 +29,11 @@
     }
   ],
   "wait_ms": 1200,
+  "loading_selectors": [
+    ".loading",
+    ".empty-state:not(.empty-state--block)",
+    ".lb-empty:not(.lb-empty--block)"
+  ],
   "auth": {
     "login_path": "/",
     "open_selector": [
