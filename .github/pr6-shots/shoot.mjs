@@ -37,6 +37,9 @@ const SHOTS = [
   { name: 'cool-down', user: 'viewer', path: `/session/${ids.capturing}/cool-down`, wait: 2000 },
   { name: 'screen-header', user: 'empty', path: '/history' },
   { name: 'home-light', user: 'empty', path: '/' },
+  // New in PR 6 (main has no follower menu), so only the after side exists.
+  { name: 'network-remove-confirm', user: 'viewer', path: '/leaderboard', afterOnly: true, click: ['button[aria-label^="options for follower"]', '[role="menuitem"]:has-text("remove follower")'] },
+  { name: 'network-block-confirm', user: 'viewer', path: '/leaderboard', afterOnly: true, click: ['button[aria-label^="options for follower"]', '[role="menuitem"]:has-text("block user")'] },
 ]
 const BASES = { before: 'http://127.0.0.1:3001', after: 'http://127.0.0.1:3002' }
 
@@ -52,8 +55,10 @@ async function hideBarsOutside(page) {
 
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch()
-for (const shot of SHOTS) {
+// This run: only the two new confirm dialogs (the rest were taken on Dec 23).
+for (const shot of SHOTS.filter(s => s.afterOnly)) {
   for (const [side, base] of Object.entries(BASES)) {
+    if (shot.afterOnly && side === 'before') continue
     const u = users[shot.user]
     const scheme = shot.dark ? 'dark' : 'light'
     const ctx = await browser.newContext({ viewport: { width: shot.width || 1280, height: 900 }, colorScheme: scheme })
@@ -81,8 +86,7 @@ for (const shot of SHOTS) {
         await page.waitForTimeout(500)
       }
       if (shot.click) {
-        await page.locator(shot.click).first().click()
-        await page.waitForTimeout(900)
+        for (const sel of [].concat(shot.click)) { await page.locator(sel).first().click(); await page.waitForTimeout(900) }
       }
       if (shot.element) await target.screenshot({ path: `shots/${shot.name}-${side}.png` })
       else await page.screenshot({ path: `shots/${shot.name}-${side}.png` })

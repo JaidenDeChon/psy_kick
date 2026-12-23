@@ -6,6 +6,7 @@ name: PR 6 screenshots (stand-in data)
 on:
   push:
     branches: [claude/pr6-screenshots]
+    paths-ignore: ['.github/pr6-shots/describe.mjs', '.github/pr6-shots/pairs.json', '.github/workflows/pr6-describe.yml']
 permissions:
   contents: write
 jobs:
