@@ -30,7 +30,7 @@ jobs:
           open(p, 'w').write(s)
           PY
           npx -y supabase@latest start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
-          npx -y supabase@latest status -o env | sed 's/^/SB_/' >> "$GITHUB_ENV"
+          npx -y supabase@latest status -o env | sed -e 's/^/SB_/' -e 's/"//g' >> "$GITHUB_ENV"
       - name: Build before and after
         run: |
           for d in before after; do
