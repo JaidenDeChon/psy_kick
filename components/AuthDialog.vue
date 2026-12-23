@@ -94,7 +94,7 @@
                 <label class="psy-field-label" for="auth-private">private account</label>
                 <USwitch id="auth-private" v-model="isPrivate" aria-describedby="auth-private-hint" :disabled="loading" />
               </div>
-              <p id="auth-private-hint" class="hint">only followers you approve see your hits and misses · change it any time in settings</p>
+              <p id="auth-private-hint" class="hint">only followers you approve see your hits and misses, and you stay off the public leaderboard · change it any time in settings</p>
             </div>
           </template>
 

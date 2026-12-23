@@ -68,7 +68,7 @@
               <label class="psy-field-label" for="set-private">private account</label>
               <USwitch id="set-private" v-model="isPrivate" aria-describedby="set-private-hint" :disabled="savingPrivacy" />
             </div>
-            <p id="set-private-hint" class="psy-field-hint">{{ isPrivate ? 'on: only followers you approve see your results' : 'off: anyone who follows you sees your results' }}</p>
+            <p id="set-private-hint" class="psy-field-hint">{{ isPrivate ? 'on: only followers you approve see your results, and you stay off the public leaderboard' : 'off: anyone who follows you sees your results, and you appear on the public leaderboard once you qualify' }}</p>
           </div>
         </div>
 
