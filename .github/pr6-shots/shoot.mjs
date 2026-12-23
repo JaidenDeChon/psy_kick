@@ -8,11 +8,12 @@ const { ids, users } = seed
 const SHOTS = [
   { name: 'privacy-notice', user: 'notice', path: '/history' },
   { name: 'settings-privacy-blocked', user: 'viewer', path: '/settings', full: true },
+  { name: 'settings-blocked-users', user: 'viewer', path: '/settings', scroll: true },
   { name: 'network-requests-followers', user: 'viewer', path: '/leaderboard', full: true },
   { name: 'network-follower-menu', user: 'viewer', path: '/leaderboard', click: 'button[aria-label^="options for follower"]' },
   { name: 'capture-sketch-toolbar', user: 'viewer', path: `/session/${ids.capturing}/capture`, full: true },
   { name: 'judge', user: 'judge', path: `/session/${ids.locked}/judge`, full: true },
-  { name: 'reveal', user: 'reveal', path: `/session/${ids.judged}/reveal`, full: true },
+  { name: 'reveal', user: 'reveal', path: `/session/${ids.judged}/reveal`, wait: 9000 },
   { name: 'result', user: 'viewer', path: `/session/${ids.result}/result`, full: true },
   { name: 'review-others', user: 'viewer', path: '/review_others', full: true },
   { name: 'history-rows', user: 'viewer', path: '/history', full: true },
@@ -39,6 +40,11 @@ for (const shot of SHOTS) {
       await page.goto(base + shot.path, { waitUntil: 'networkidle', timeout: 30000 })
       await page.waitForFunction(() => !document.body.innerText.includes('loading_'), null, { timeout: 15000 }).catch(() => {})
       await page.waitForTimeout(1200)
+      if (shot.wait) await page.waitForTimeout(shot.wait)
+      if (shot.scroll) {
+        await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTo(0, 1e6); window.scrollTo(0, 1e6) })
+        await page.waitForTimeout(500)
+      }
       if (shot.click) {
         const el = page.locator(shot.click).first()
         if (await el.count()) { await el.click(); await page.waitForTimeout(800) }
