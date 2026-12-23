@@ -148,12 +148,12 @@
               type="password"
               autocomplete="new-password"
               placeholder="••••••••"
-              minlength="6"
+              minlength="8"
               aria-describedby="pw-new-hint"
               :disabled="savingPw"
               required
             >
-            <p id="pw-new-hint" class="hint">at least 6 characters</p>
+            <p id="pw-new-hint" class="hint">at least 8 characters</p>
           </div>
 
           <div class="field">
@@ -166,7 +166,7 @@
               type="password"
               autocomplete="new-password"
               placeholder="••••••••"
-              minlength="6"
+              minlength="8"
               :disabled="savingPw"
               required
             >
@@ -182,15 +182,98 @@
           </UButton>
         </div>
       </form>
+
+      <!-- ── two-factor sign-in ───────────────────────────────────────────── -->
+      <section class="card" aria-labelledby="tf-title">
+        <div class="card-head">
+          <h2 id="tf-title" class="card-title">two_factor</h2>
+          <p class="card-desc">
+            {{ tfOn
+              ? 'Two-factor sign-in is on. Each time you sign in, you also enter a code from your authenticator app.'
+              : 'Ask for a 6-digit code from an authenticator app, such as 1Password, Google Authenticator or Authy, each time you sign in.' }}
+          </p>
+        </div>
+
+        <div class="card-body">
+          <p v-if="tfLoading" class="hint" role="status">checking_</p>
+
+          <template v-else-if="tfSetup">
+            <p class="tf-step">Scan this QR code with your authenticator app, or enter the key by hand.</p>
+            <img class="tf-qr" :src="tfSetup.qrCode" alt="QR code for adding psy_kick to your authenticator app" width="180" height="180">
+            <div class="field">
+              <p class="psy-field-label" id="tf-secret-label">setup_key</p>
+              <p class="tf-secret" aria-labelledby="tf-secret-label">{{ tfSetup.secret }}</p>
+            </div>
+            <form id="tf-confirm-form" class="field" @submit.prevent="confirmTf">
+              <label class="psy-field-label" for="tf-code">code</label>
+              <input
+                id="tf-code"
+                v-model="tfCode"
+                class="input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                aria-describedby="tf-code-hint"
+                :disabled="tfBusy"
+                required
+              >
+              <p id="tf-code-hint" class="hint">enter the 6-digit code the app shows to finish</p>
+            </form>
+            <p class="hint">If you lose the app later, the site owner has to remove two-factor from your account before you can sign in.</p>
+          </template>
+        </div>
+
+        <div class="card-foot">
+          <div class="msg-region" role="status">
+            <p v-if="tfMsg" class="msg" :class="tfOk ? 'msg--ok' : 'msg--err'">{{ tfMsg }}</p>
+          </div>
+          <template v-if="!tfLoading">
+            <template v-if="tfSetup">
+              <UButton color="neutral" variant="ghost" :disabled="tfBusy" @click="cancelTf">cancel</UButton>
+              <UButton class="settings-submit" type="submit" form="tf-confirm-form" size="lg" :loading="tfBusy">turn_on →</UButton>
+            </template>
+            <UButton v-else-if="tfOn" color="neutral" variant="outline" size="lg" :disabled="tfBusy" @click="showTfOff = true">
+              <span aria-hidden="true">✕ </span>turn_off
+            </UButton>
+            <UButton v-else class="settings-submit" size="lg" :loading="tfBusy" @click="beginTf">set_up →</UButton>
+          </template>
+        </div>
+      </section>
+
+      <DialogShell
+        v-model:open="showTfOff"
+        eyebrow="lowers_security"
+        title="Turn off two-factor sign-in?"
+        tone="warn"
+        :dismissible="!tfBusy"
+        :close-disabled="tfBusy"
+      >
+        <div class="dialog-stack">
+          <p class="dialog-copy">
+            Signing in will only need your password or Google again. You can set up an authenticator app again at any time.
+          </p>
+          <p v-if="tfOffError" class="dialog-error" role="alert">{{ tfOffError }}</p>
+        </div>
+        <template #footer>
+          <div class="modal-footer-btns">
+            <UButton color="neutral" variant="ghost" :disabled="tfBusy" @click="showTfOff = false">keep_it_on</UButton>
+            <UButton color="error" :loading="tfBusy" @click="turnOffTf"><span aria-hidden="true">✕ </span>turn_off</UButton>
+          </div>
+        </template>
+      </DialogShell>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { parseTotpCode } from '~/server/utils/mfa'
+
 usePageTitle('My profile')
 
 const { apiFetch } = useApi()
-const { setHandle } = useAuth()
+const { setHandle, hasTwoFactor, startTwoFactorSetup, confirmTwoFactorSetup, removeTwoFactor } = useAuth()
 const router = useRouter()
 
 interface Me {
@@ -219,6 +302,81 @@ const confirmPassword = ref('')
 const savingPw = ref(false)
 const pwMsg = ref('')
 const pwOk = ref(false)
+
+// two-factor sign-in (authenticator app)
+const tfLoading = ref(true)
+const tfOn = ref(false)
+const tfBusy = ref(false)
+const tfSetup = ref<{ factorId: string; qrCode: string; secret: string } | null>(null)
+const tfCode = ref('')
+const tfMsg = ref('')
+const tfOk = ref(false)
+const showTfOff = ref(false)
+const tfOffError = ref('')
+
+async function loadTf() {
+  try { tfOn.value = await hasTwoFactor() }
+  catch { tfOk.value = false; tfMsg.value = 'Could not check two-factor sign-in.' }
+  finally { tfLoading.value = false }
+}
+
+async function beginTf() {
+  tfBusy.value = true
+  tfMsg.value = ''
+  try {
+    tfSetup.value = await startTwoFactorSetup()
+    tfCode.value = ''
+  }
+  catch (e) {
+    tfOk.value = false
+    tfMsg.value = friendly(e, 'Could not start setup. Try again.')
+  }
+  finally { tfBusy.value = false }
+}
+
+function cancelTf() {
+  // The unfinished setup is cleared the next time setup starts.
+  tfSetup.value = null
+  tfCode.value = ''
+  tfMsg.value = ''
+}
+
+async function confirmTf() {
+  const setup = tfSetup.value
+  const code = parseTotpCode(tfCode.value)
+  if (!setup) return
+  if (!code) { tfOk.value = false; tfMsg.value = 'Enter the 6 digits your app shows.'; return }
+  tfBusy.value = true
+  tfMsg.value = ''
+  try {
+    await confirmTwoFactorSetup(setup.factorId, code)
+    tfSetup.value = null
+    tfOn.value = true
+    tfOk.value = true
+    tfMsg.value = 'two-factor sign-in is on'
+  }
+  catch {
+    tfOk.value = false
+    tfMsg.value = "That code didn't work. Check that it's the newest one and try again."
+  }
+  finally { tfBusy.value = false }
+}
+
+async function turnOffTf() {
+  tfBusy.value = true
+  tfOffError.value = ''
+  try {
+    await removeTwoFactor()
+    tfOn.value = false
+    showTfOff.value = false
+    tfOk.value = true
+    tfMsg.value = 'two-factor sign-in is off'
+  }
+  catch (e) {
+    tfOffError.value = friendly(e, 'Could not turn off two-factor sign-in. Try again.')
+  }
+  finally { tfBusy.value = false }
+}
 
 interface Blocked { user_id: string; handle: string; since: string }
 const blocked = ref<Blocked[]>([])
@@ -267,6 +425,7 @@ onMounted(async () => {
     isPrivate.value = me.isPrivate
     initialPrivate.value = me.isPrivate
     blocked.value = (await apiFetch<{ blocked: Blocked[] }>('/api/network/blocks').catch(() => ({ blocked: [] }))).blocked
+    loadTf()
   }
   catch {
     router.replace('/')
@@ -465,4 +624,13 @@ async function savePassword() {
   .msg { margin-right: 0; }
   .settings-submit { width: 100%; justify-content: center; }
 }
+/* two-factor setup */
+.tf-step { margin: 0; font-size: 13px; line-height: 1.6; color: var(--psy-text-muted); }
+/* QR codes need dark modules on a light ground to scan, in both themes. */
+.tf-qr { display: block; width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: 2px; }
+.tf-secret { margin: 0; font-family: var(--psy-font-mono); font-size: 13px; letter-spacing: 0.08em; word-break: break-all; color: var(--psy-text); user-select: all; }
+.dialog-stack { display: flex; flex-direction: column; gap: 14px; }
+.dialog-copy { font-size: 14px; color: var(--psy-text-muted); }
+.dialog-error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--psy-locked-text); }
+.modal-footer-btns { display: flex; gap: 12px; justify-content: flex-end; width: 100%; }
 </style>

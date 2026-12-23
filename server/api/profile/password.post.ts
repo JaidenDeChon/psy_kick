@@ -17,8 +17,8 @@ export default defineEventHandler(async (event) => {
   }
 
   const { currentPassword, newPassword } = (await readBody(event)) ?? {}
-  if (typeof newPassword !== 'string' || newPassword.length < 6) {
-    throw createError({ statusCode: 400, message: 'New password must be at least 6 characters.' })
+  if (typeof newPassword !== 'string' || newPassword.length < LIMITS.passwordMin) {
+    throw createError({ statusCode: 400, message: `New password must be at least ${LIMITS.passwordMin} characters.` })
   }
   if (newPassword.length > LIMITS.passwordChars) {
     throw createError({ statusCode: 400, message: `New password must be at most ${LIMITS.passwordChars} characters.` })

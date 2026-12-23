@@ -34,6 +34,8 @@ export const SENSORY_KEYS = ['color', 'texture', 'temp', 'sound', 'smell', 'tast
 export const LIMITS = {
   identityChars: 254,
   passwordChars: 256,
+  /** Shortest new password (sign-up, change, reset). Sign-in accepts older, shorter ones. */
+  passwordMin: 8,
   sensoryChars: 200,
   aolChars: 5000, // total across entries; the AOL box has maxlength 5000
   aolEntries: 1000,

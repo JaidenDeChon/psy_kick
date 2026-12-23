@@ -160,6 +160,25 @@
       "auth": true
     },
     {
+      "name": "Two-factor setup",
+      "path": "/settings",
+      "auth": true,
+      "actions": [
+        {
+          "click": "button:has-text(\"set_up →\")"
+        },
+        {
+          "wait_for": ".tf-qr"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
       "name": "How sessions work dialog",
       "path": "/sessions",
       "auth": true,
