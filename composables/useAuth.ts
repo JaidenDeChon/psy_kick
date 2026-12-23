@@ -80,15 +80,19 @@ export function useAuth() {
    * the uid (and thus all practice history). Returns still-anonymous until the user
    * confirms via the emailed link, so callers should surface a "check your email" state.
    */
-  async function signUpUsername(username: string, email: string, password: string) {
-    await getClient() // ensure an anon session exists so reserve-username is authenticated
-    // Claim the public username first — fails fast (409) if taken, before touching email.
-    await apiFetch('/api/auth/reserve-username', { method: 'POST', body: { username } })
+  async function signUpUsername(username: string, email: string, password: string, isPrivate = true) {
+    await getClient() // ensure an anon session exists so the availability check is authenticated
+    // Check the public username first — fails fast (409) if taken, before touching
+    // email. Guests never hold a username: the name travels in the sign-up's user
+    // metadata and /api/profile/ensure claims it once the email is confirmed.
+    await apiFetch('/api/auth/username-available', { method: 'POST', body: { username } })
     const sb = await getClient()
     // emailRedirectTo lands the confirmation on /auth/confirm — which initializes
     // the client and picks up the new session (the homepage is Supabase-free).
     const { data, error } = await sb.auth.updateUser(
-      { email, password },
+      // pending_private: the sign-up form's private/public choice, applied with the
+      // username once the email is confirmed (migration 009).
+      { email, password, data: { pending_username: username, pending_private: isPrivate } },
       { emailRedirectTo: absoluteUrl('/auth/confirm') },
     )
     if (error) throw error

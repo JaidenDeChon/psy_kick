@@ -2,25 +2,27 @@
   <div class="reset-screen">
     <div class="terminal-card">
       <p class="eyebrow">// recover_access</p>
-      <h1 class="title">reset_password<span class="blink">_</span></h1>
+      <h1 class="title">reset_password<span class="blink psy-cursor-blink" aria-hidden="true">_</span></h1>
 
       <!-- Invalid / expired recovery link -->
       <template v-if="state === 'invalid'">
-        <p class="msg">This reset link is invalid or has expired. Request a new one from sign_in.</p>
+        <p class="msg" role="alert">This reset link is invalid or has expired. Request a new one from sign_in.</p>
         <NuxtLink class="cta" to="/">← back home</NuxtLink>
       </template>
 
       <!-- Done -->
       <template v-else-if="state === 'done'">
-        <p class="eyebrow signal" style="margin-top: 16px">// password_updated</p>
-        <p class="msg">Your password is set. Signing in…</p>
+        <div role="status">
+          <p class="eyebrow signal" style="margin-top: 16px">// password_updated</p>
+          <p class="msg">Your password is set. Signing in…</p>
+        </div>
         <NuxtLink class="cta" to="/sessions">continue →</NuxtLink>
       </template>
 
       <!-- Set new password -->
       <form v-else class="form" @submit.prevent="submit">
         <div class="field">
-          <label class="micro" for="reset-password">new_password</label>
+          <label class="psy-field-label" for="reset-password">new_password</label>
           <input
             id="reset-password"
             v-model="password"
@@ -30,22 +32,25 @@
             placeholder="••••••••"
             required
             minlength="6"
+            aria-describedby="reset-password-hint"
             :disabled="loading"
           >
-          <p class="hint">min 6 characters</p>
+          <p id="reset-password-hint" class="hint">min 6 characters</p>
         </div>
 
-        <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-        <button class="primary" type="submit" :disabled="loading || state === 'loading'">
-          {{ loading ? '···' : 'set_password →' }}
-        </button>
+        <UButton type="submit" size="xl" block :loading="loading" :disabled="state === 'loading'">
+          set_password →
+        </UButton>
       </form>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageTitle('Reset password')
+
 type State = 'loading' | 'ready' | 'invalid' | 'done'
 
 const router = useRouter()
@@ -127,32 +132,20 @@ async function submit() {
 
 .blink {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
 .form { margin-top: 22px; }
 .field { margin-bottom: 16px; }
 
-.micro {
-  display: block;
-  font-family: var(--psy-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--psy-tan);
-  margin-bottom: 7px;
-}
-
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
-  border: 1px solid var(--psy-line-strong);
+  border: 1px solid var(--psy-field-border);
   border-radius: 2px;
   padding: 12px 13px;
   font-family: var(--psy-font-mono);
   font-size: 14px;
   color: var(--psy-text);
-  outline: none;
 }
 
 .input:focus { border-color: var(--psy-signal); box-shadow: 0 0 0 1px var(--psy-signal); }
@@ -168,25 +161,8 @@ async function submit() {
   margin: 4px 0 14px;
   font-family: var(--psy-font-mono);
   font-size: 12px;
-  color: var(--psy-locked);
+  color: var(--psy-locked-text);
 }
-
-.primary {
-  width: 100%;
-  background: var(--psy-signal);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  padding: 14px;
-  font-family: var(--psy-font-mono);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.primary:hover:not(:disabled) { background: var(--psy-signal-400, var(--psy-signal)); }
-.primary:disabled { opacity: 0.6; cursor: default; }
 
 .msg {
   margin-top: 14px;

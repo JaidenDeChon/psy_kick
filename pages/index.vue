@@ -2,7 +2,7 @@
   <section class="home-hero">
     <div class="hero-eyebrow">// remote viewing practice · blind sessions · score tracking</div>
 
-    <h1 class="hero-wordmark">psy_kick<span class="blink-underscore">_</span></h1>
+    <h1 class="hero-wordmark">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></h1>
 
     <p class="hero-lede">
       <strong>Ready when you are.</strong> When you start, we'll pick a target image for you to remote view.
@@ -10,7 +10,7 @@
     </p>
 
     <div class="hero-actions">
-      <button class="begin-button" @click="goToSessions">begin_session →</button>
+      <UButton to="/sessions" color="secondary" size="xl" class="hero-cta">begin_session<span aria-hidden="true"> →</span></UButton>
       <span v-if="lastSession" class="hero-last">
         last · <span class="ref">{{ refA }}<span class="ref-dash">—</span>{{ refB }}</span> ·
         <span :class="lastSession.hit ? 'last-hit' : 'last-miss'">{{ lastSession.hit ? 'hit' : 'miss' }}</span>
@@ -23,20 +23,20 @@
 <script setup lang="ts">
 // The homepage does ZERO Supabase work — it just paints. The "last session"
 // meta is shown only when another page (history) has already cached it.
-const router = useRouter()
-
 interface LastSession { reference_number: string; hit: boolean; date: string }
 const lastSession = useState<LastSession | null>('lastSession', () => null)
 
 const refA = computed(() => lastSession.value?.reference_number.split('—')[0] ?? '')
 const refB = computed(() => lastSession.value?.reference_number.split('—')[1] ?? '')
-
-function goToSessions() {
-  router.push('/sessions')
-}
 </script>
 
 <style scoped>
+/* The home call to action keeps its hero size (the largest UButton is too small here). */
+.hero-cta {
+  padding: 14px 28px;
+  font-size: 15px;
+}
+
 .home-hero {
   min-height: 100%;
   display: flex;
@@ -66,7 +66,6 @@ function goToSessions() {
 
 .blink-underscore {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
 .hero-lede {
@@ -88,22 +87,6 @@ function goToSessions() {
   gap: 20px;
   margin-top: 34px;
   flex-wrap: wrap;
-}
-
-.begin-button {
-  background: var(--psy-signal);
-  color: #fff;
-  border: none;
-  padding: 16px 32px;
-  font-family: var(--psy-font-sans);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 2px;
-}
-
-.begin-button:hover {
-  background: var(--psy-signal-400, var(--psy-signal));
 }
 
 .hero-last {

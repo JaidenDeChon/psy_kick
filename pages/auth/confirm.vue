@@ -2,8 +2,8 @@
   <div class="confirm-screen">
     <div class="terminal-card">
       <p class="eyebrow" :class="{ signal: status === 'ok' }">// {{ eyebrow }}</p>
-      <h1 class="title">{{ heading }}<span v-if="status === 'working'" class="blink">_</span></h1>
-      <p class="msg">{{ message }}</p>
+      <h1 class="title">{{ heading }}<span v-if="status === 'working'" class="blink psy-cursor-blink" aria-hidden="true">_</span></h1>
+      <p class="msg" role="status">{{ message }}</p>
 
       <NuxtLink v-if="status !== 'working'" class="cta" :to="status === 'ok' ? '/sessions' : '/'">
         {{ status === 'ok' ? 'continue →' : '← back home' }}
@@ -13,6 +13,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('Confirm email')
+
 type Status = 'working' | 'ok' | 'error'
 
 const router = useRouter()
@@ -106,7 +108,6 @@ onMounted(async () => {
 
 .blink {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
 .msg {

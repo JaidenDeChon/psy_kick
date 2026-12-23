@@ -38,7 +38,7 @@
 
     <template #footer>
       <div class="stats-foot">
-        <UButton variant="ghost" @click="open = false">Close</UButton>
+        <UButton color="neutral" variant="ghost" @click="open = false">close</UButton>
       </div>
     </template>
   </DialogShell>

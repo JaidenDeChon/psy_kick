@@ -11,6 +11,13 @@ const NOUNS = [
   'vale', 'creek', 'stone', 'heath', 'pass', 'dune', 'grove', 'plain',
 ]
 
+const GENERATED_RE = new RegExp(`^(${ADJECTIVES.join('|')})_(${NOUNS.join('|')})_[0-9]{3}$`)
+
+/** True for a placeholder from generateHandle(), i.e. not a name someone chose. */
+export function isGeneratedHandle(handle: string): boolean {
+  return GENERATED_RE.test(handle)
+}
+
 export function generateHandle(): string {
   const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)]
   const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)]

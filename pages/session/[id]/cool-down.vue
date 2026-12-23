@@ -1,12 +1,24 @@
 <template>
   <div class="cooldown-screen">
-    <div class="ref-display">
+    <h1 class="ref-display">
       <span class="label-mono" style="color: var(--psy-text-faint)">target_reference</span>
-      <div class="ref-number ref-token psy-glow-text">{{ referenceNumber }}</div>
-    </div>
+      <span class="ref-number ref-token psy-glow-text">{{ referenceNumber }}</span>
+    </h1>
 
-    <!-- Breathing orb -->
-    <BreatheLoop />
+    <!-- Breathing orb. It loops, so it has a pause control (WCAG 2.2.2); it
+         holds still under prefers-reduced-motion. -->
+    <div class="breathe-wrap">
+      <BreatheLoop :paused="breathPaused" />
+      <UButton
+        variant="ghost"
+        color="neutral"
+        size="xs"
+        class="breathe-toggle"
+        @click="breathPaused = !breathPaused"
+      >
+        {{ breathPaused ? 'play_animation' : 'pause_animation' }}
+      </UButton>
+    </div>
 
     <div class="breathe-copy">
       <p style="font-size: 18px; color: var(--psy-text-muted); font-weight: 300; letter-spacing: 0.04em">breathe. settle.</p>
@@ -19,15 +31,12 @@
           size="lg"
           color="neutral"
           variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="showHelp = true"
         >
           wait, how do I do this?
         </UButton>
         <UButton
           size="lg"
-          variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="enter"
         >
           begin →
@@ -38,10 +47,9 @@
         variant="ghost"
         color="neutral"
         :loading="cancelling"
-        style="font-family: var(--psy-font-mono); letter-spacing: 0.06em; color: var(--psy-text-faint)"
         @click="cancelSession"
       >
-        ✕ cancel_session
+        <span aria-hidden="true">✕ </span>cancel_session
       </UButton>
     </div>
 
@@ -61,6 +69,9 @@ const sessionId = route.params.id as string
 const referenceNumber = ref('')
 const showHelp = ref(false)
 const cancelling = ref(false)
+const breathPaused = ref(false)
+
+usePageTitle('Cool-down')
 
 // Load session to get reference number
 onMounted(async () => {
@@ -117,6 +128,19 @@ async function cancelSession() {
   font-size: 34px;
   font-weight: 600;
   color: var(--psy-signal);
+}
+
+.breathe-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.breathe-toggle {
+  font-family: var(--psy-font-mono);
+  letter-spacing: 0.06em;
+  color: var(--psy-text-faint);
 }
 
 .breathe-copy {

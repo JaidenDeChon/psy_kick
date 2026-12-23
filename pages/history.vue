@@ -1,23 +1,23 @@
 <template>
   <section class="history-screen">
     <!-- Header -->
-    <div class="history-top">
-      <div>
-        <div class="screen-eyebrow">// the_record</div>
-        <h1 class="screen-title">session history</h1>
-      </div>
-      <div class="history-filters">
+    <ScreenHeader eyebrow="the_record" title="session history">
+      <template #aside>
+      <div class="history-filters" role="group" aria-label="Filter sessions">
         <button
           v-for="f in filters"
           :key="f.key"
+          type="button"
           class="filter-button"
           :class="{ 'filter-button--active': filter === f.key }"
+          :aria-pressed="filter === f.key"
           @click="filter = f.key"
         >
           {{ f.label }} · {{ f.count }}
         </button>
       </div>
-    </div>
+      </template>
+    </ScreenHeader>
 
     <div v-if="loading" class="empty-state">loading_</div>
 
@@ -44,59 +44,67 @@
       </div>
 
       <!-- List header -->
+      <!-- Column labels are visual; each row's cells carry their own
+           screen-reader labels, so the header is hidden from assistive tech
+           apart from its info button. -->
       <div class="list-header">
-        <span class="col-sketch">sketch</span>
-        <span>target_reference</span>
-        <span class="col-impressions">impressions</span>
-        <span class="col-self">self</span>
+        <span class="col-sketch" aria-hidden="true">sketch</span>
+        <span aria-hidden="true">target_reference</span>
+        <span class="col-impressions" aria-hidden="true">impressions</span>
+        <span class="col-self" aria-hidden="true">self</span>
         <span class="col-crowd">
-          crowd · vs 25%
-          <button class="score-info" type="button" aria-label="what self and crowd mean" @click="showScoreInfo = true">ⓘ</button>
+          <span aria-hidden="true">crowd · vs 25%</span>
+          <UButton color="neutral" variant="link" size="xs" square class="score-info" aria-label="what self and crowd mean" @click="showScoreInfo = true"><span aria-hidden="true">ⓘ</span></UButton>
         </span>
-        <span class="col-pool">pool</span>
+        <span class="col-pool" aria-hidden="true">pool</span>
       </div>
 
-      <!-- Rows -->
-      <NuxtLink
-        v-for="s in filteredSessions"
-        :key="s.id"
-        :to="`/session/${s.id}/result`"
-        class="session-row"
-      >
-        <div class="row-thumb">
-          <img v-if="s.thumbnail_url" :src="s.thumbnail_url" :alt="`target for ${s.reference_number}`" loading="lazy" />
-        </div>
-        <div class="row-ref">
-          <div class="row-ref-token">{{ refA(s.reference_number) }}<span class="ref-dash">—</span>{{ refB(s.reference_number) }}</div>
-          <div class="row-date">{{ formatDate(s.created_at) }}</div>
-        </div>
-        <div class="row-impressions col-impressions">{{ s.category || '—' }}</div>
-        <div class="col-self">
-          <span class="result-chip" :class="s.hit ? 'result-chip--hit' : 'result-chip--miss'">
-            {{ s.hit ? 'HIT' : 'miss' }} · #{{ s.target_rank ?? '—' }}
-          </span>
-        </div>
-        <div class="col-crowd">
-          <template v-if="s.crowd.quorum_met">
-            <span class="crowd-rate">{{ Math.round((s.crowd.hit_rate ?? 0) * 100) }}%</span>
-            <span class="crowd-n">{{ s.crowd.hits }} of {{ s.crowd.n }}</span>
-          </template>
-          <template v-else>
-            <span class="crowd-pending">--</span>
-            <span class="crowd-n">{{ s.crowd.n }}/5 judged</span>
-          </template>
-        </div>
-        <!-- Owner opt-out of the public judging pool (§5.3). Stops navigation so the
-             switch toggles in place rather than opening the session. -->
-        <div class="col-pool" @click.stop.prevent>
-          <USwitch
-            size="sm"
-            :model-value="s.allow_public_scoring"
-            :aria-label="`allow others to score session ${s.reference_number}`"
-            @update:model-value="(val: boolean) => toggleScoring(s, val)"
-          />
-        </div>
-      </NuxtLink>
+      <!-- Rows. A list of sessions; the reference is the link (stretched over
+           the row), and the pool switch sits beside it rather than inside it,
+           since a control inside a link can't be reached or named reliably. -->
+      <ul class="session-list" aria-label="Completed sessions">
+        <li
+          v-for="s in filteredSessions"
+          :key="s.id"
+          class="session-row"
+        >
+          <div class="row-thumb">
+            <img v-if="s.thumbnail_url" :src="s.thumbnail_url" alt="" loading="lazy" />
+          </div>
+          <div class="row-ref">
+            <NuxtLink :to="`/session/${s.id}/result`" class="row-link row-ref-token">
+              <span class="sr-only">Session </span>{{ refA(s.reference_number) }}<span class="ref-dash">—</span>{{ refB(s.reference_number) }}
+            </NuxtLink>
+            <div class="row-date">{{ formatDate(s.created_at) }}</div>
+          </div>
+          <div class="row-impressions col-impressions"><span class="sr-only">category: </span>{{ s.category || '—' }}</div>
+          <div class="col-self">
+            <span class="result-chip" :class="s.hit ? 'result-chip--hit' : 'result-chip--miss'">
+              <span class="sr-only">self: </span>{{ s.hit ? 'HIT' : 'miss' }} · #{{ s.target_rank ?? '—' }}
+            </span>
+          </div>
+          <div class="col-crowd">
+            <span class="sr-only">crowd: </span>
+            <template v-if="s.crowd.quorum_met">
+              <span class="crowd-rate">{{ Math.round((s.crowd.hit_rate ?? 0) * 100) }}%</span>
+              <span class="crowd-n">{{ s.crowd.hits }} of {{ s.crowd.n }}</span>
+            </template>
+            <template v-else>
+              <span class="crowd-pending"><span aria-hidden="true">--</span><span class="sr-only">pending</span></span>
+              <span class="crowd-n">{{ s.crowd.n }}/5 judged</span>
+            </template>
+          </div>
+          <!-- Owner opt-out of the public judging pool (§5.3). -->
+          <div class="col-pool">
+            <USwitch
+              size="sm"
+              :model-value="s.allow_public_scoring"
+              :aria-label="`allow others to score session ${s.reference_number}`"
+              @update:model-value="(val: boolean) => toggleScoring(s, val)"
+            />
+          </div>
+        </li>
+      </ul>
     </template>
 
     <ScoreInfoDialog v-model="showScoreInfo" />
@@ -104,6 +112,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('Session history')
+
 const { apiFetch } = useApi()
 
 interface HistorySession {
@@ -190,32 +200,6 @@ onMounted(async () => {
   padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px);
 }
 
-.history-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
-}
-
 .history-filters {
   display: flex;
   gap: 8px;
@@ -295,19 +279,17 @@ onMounted(async () => {
 .col-crowd { text-align: right; }
 .col-pool { text-align: center; }
 
-.score-info {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  color: var(--psy-text-faint);
-  padding: 0 0 0 4px;
-  vertical-align: baseline;
+/* 24×24 target (WCAG 2.5.8) */
+.score-info { vertical-align: middle; padding: 0; min-width: 24px; min-height: 24px; justify-content: center; }
+
+.session-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.score-info:hover { color: var(--psy-tan); }
 
 .session-row {
+  position: relative;
   display: grid;
   grid-template-columns: 56px 1fr 138px 96px 116px 86px;
   gap: 16px;
@@ -316,7 +298,25 @@ onMounted(async () => {
   border-bottom: 1px solid var(--psy-line);
   text-decoration: none;
   color: inherit;
-  transition: background 0.12s;
+  transition: background var(--psy-dur-fade);
+}
+
+/* The reference link covers the whole row, so the row stays one big target. */
+.row-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* The switch sits above the stretched link. */
+.col-pool {
+  position: relative;
+  z-index: 1;
 }
 
 .col-pool {

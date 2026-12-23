@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: profile } = await db
     .from('profiles')
-    .select('handle')
+    .select('handle, is_private')
     .eq('id', user.id)
     .single()
 
@@ -18,5 +18,6 @@ export default defineEventHandler(async (event) => {
     email: user.email ?? null,
     isAnonymous: !!user.is_anonymous,
     hasPassword: accountHasPassword(user),
+    isPrivate: profile?.is_private ?? true,
   }
 })

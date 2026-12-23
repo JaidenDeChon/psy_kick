@@ -1,11 +1,8 @@
 <template>
   <section class="settings-screen">
-    <div class="settings-head">
-      <div class="screen-eyebrow">// account</div>
-      <h1 class="screen-title">my_profile</h1>
-    </div>
+    <ScreenHeader eyebrow="account" title="my_profile" />
 
-    <div v-if="loading" class="loading">loading_</div>
+    <div v-if="loading" class="loading" role="status">loading_</div>
 
     <div v-else class="cards">
       <!-- ── identity ──────────────────────────────────────────────────────── -->
@@ -19,7 +16,7 @@
 
         <div class="card-body">
           <div class="field">
-            <label class="micro" for="set-username">username</label>
+            <label class="psy-field-label" for="set-username">username</label>
             <input
               id="set-username"
               name="username"
@@ -30,24 +27,89 @@
               pattern="[A-Za-z0-9_]+"
               minlength="3"
               maxlength="20"
+              title="3 to 20 characters: letters, numbers and underscores"
+              aria-describedby="set-username-hint"
               :disabled="savingName"
               required
             >
+            <p id="set-username-hint" class="hint">3–20 characters · letters, numbers, underscores</p>
           </div>
 
           <div v-if="email" class="field">
-            <label class="micro" for="set-email">email · private</label>
+            <label class="psy-field-label" for="set-email">email · private</label>
             <input id="set-email" class="input" type="email" :value="email" disabled>
           </div>
         </div>
 
         <div class="card-foot">
-          <p v-if="nameMsg" class="msg" :class="nameOk ? 'msg--ok' : 'msg--err'">{{ nameMsg }}</p>
-          <button class="primary" type="submit" :disabled="savingName || !nameChanged">
-            {{ savingName ? '···' : 'update_username →' }}
-          </button>
+          <!-- Live region stays mounted so the result is announced (WCAG 4.1.3). -->
+          <div class="msg-region" role="status">
+            <p v-if="nameMsg" class="msg" :class="nameOk ? 'msg--ok' : 'msg--err'">{{ nameMsg }}</p>
+          </div>
+          <UButton class="settings-submit" type="submit" size="lg" :loading="savingName" :disabled="!nameChanged">
+            update_username →
+          </UButton>
         </div>
       </form>
+
+      <!-- ── privacy ───────────────────────────────────────────────────────── -->
+      <form class="card" @submit.prevent="savePrivacy">
+        <div class="card-head">
+          <h2 class="card-title">privacy</h2>
+          <p class="card-desc">
+            Private: only followers you approve see your hits, misses and released sessions,
+            and you stay off the public leaderboard. Public: anyone who follows you sees them.
+          </p>
+        </div>
+
+        <div class="card-body">
+          <div class="field">
+            <div class="switch-row">
+              <label class="psy-field-label" for="set-private">private account</label>
+              <USwitch id="set-private" v-model="isPrivate" aria-describedby="set-private-hint" :disabled="savingPrivacy" />
+            </div>
+            <p id="set-private-hint" class="psy-field-hint">{{ isPrivate ? 'on: only followers you approve see your results' : 'off: anyone who follows you sees your results' }}</p>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <div class="msg-region" role="status">
+            <p v-if="privacyMsg" class="msg" :class="privacyOk ? 'msg--ok' : 'msg--err'">{{ privacyMsg }}</p>
+          </div>
+          <UButton class="settings-submit" type="submit" size="lg" :loading="savingPrivacy" :disabled="!privacyChanged">
+            update_privacy →
+          </UButton>
+        </div>
+      </form>
+
+      <!-- ── blocked users ─────────────────────────────────────────────────── -->
+      <section class="card" aria-labelledby="blocked-title">
+        <div class="card-head">
+          <h2 id="blocked-title" class="card-title">blocked_users</h2>
+          <p class="card-desc">
+            Blocked users can't follow you, send you a follow request or see your results.
+            Block someone from the follower menu on the network page.
+          </p>
+        </div>
+
+        <div class="card-body">
+          <p v-if="!blocked.length" class="hint">You haven't blocked anyone.</p>
+          <ul v-else class="blocked-list">
+            <li v-for="b in blocked" :key="b.user_id" class="blocked-row">
+              <span class="blocked-name">{{ b.handle }}</span>
+              <UButton size="sm" color="neutral" variant="outline" :loading="unblocking === b.user_id" :aria-label="`unblock ${b.handle}`" @click="unblock(b.user_id, b.handle)">
+                <span aria-hidden="true">↺ </span>unblock
+              </UButton>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-foot">
+          <div class="msg-region" role="status">
+            <p v-if="blockMsg" class="msg" :class="blockOk ? 'msg--ok' : 'msg--err'">{{ blockMsg }}</p>
+          </div>
+        </div>
+      </section>
 
       <!-- ── security ──────────────────────────────────────────────────────── -->
       <form class="card" @submit.prevent="savePassword">
@@ -62,7 +124,7 @@
 
         <div class="card-body">
           <div v-if="hasPassword" class="field">
-            <label class="micro" for="pw-current">current_password</label>
+            <label class="psy-field-label" for="pw-current">current_password</label>
             <input
               id="pw-current"
               name="current-password"
@@ -77,7 +139,7 @@
           </div>
 
           <div class="field">
-            <label class="micro" for="pw-new">new_password</label>
+            <label class="psy-field-label" for="pw-new">new_password</label>
             <input
               id="pw-new"
               name="new-password"
@@ -87,13 +149,15 @@
               autocomplete="new-password"
               placeholder="••••••••"
               minlength="6"
+              aria-describedby="pw-new-hint"
               :disabled="savingPw"
               required
             >
+            <p id="pw-new-hint" class="hint">at least 6 characters</p>
           </div>
 
           <div class="field">
-            <label class="micro" for="pw-confirm">confirm_password</label>
+            <label class="psy-field-label" for="pw-confirm">confirm_password</label>
             <input
               id="pw-confirm"
               name="new-password"
@@ -110,10 +174,12 @@
         </div>
 
         <div class="card-foot">
-          <p v-if="pwMsg" class="msg" :class="pwOk ? 'msg--ok' : 'msg--err'">{{ pwMsg }}</p>
-          <button class="primary" type="submit" :disabled="savingPw">
-            {{ savingPw ? '···' : (hasPassword ? 'update_password →' : 'set_password →') }}
-          </button>
+          <div class="msg-region" role="status">
+            <p v-if="pwMsg" class="msg" :class="pwOk ? 'msg--ok' : 'msg--err'">{{ pwMsg }}</p>
+          </div>
+          <UButton class="settings-submit" type="submit" size="lg" :loading="savingPw">
+            {{ hasPassword ? 'update_password →' : 'set_password →' }}
+          </UButton>
         </div>
       </form>
     </div>
@@ -121,6 +187,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('My profile')
+
 const { apiFetch } = useApi()
 const { setHandle } = useAuth()
 const router = useRouter()
@@ -130,6 +198,7 @@ interface Me {
   email: string | null
   isAnonymous: boolean
   hasPassword: boolean
+  isPrivate: boolean
 }
 
 const loading = ref(true)
@@ -151,6 +220,35 @@ const savingPw = ref(false)
 const pwMsg = ref('')
 const pwOk = ref(false)
 
+interface Blocked { user_id: string; handle: string; since: string }
+const blocked = ref<Blocked[]>([])
+const unblocking = ref<string | null>(null)
+const blockMsg = ref('')
+const blockOk = ref(false)
+
+async function unblock(userId: string, handle: string) {
+  unblocking.value = userId
+  blockMsg.value = ''
+  try {
+    await apiFetch('/api/network/block', { method: 'POST', body: { user_id: userId, block: false } })
+    blocked.value = blocked.value.filter(b => b.user_id !== userId)
+    blockOk.value = true
+    blockMsg.value = `${handle} is unblocked`
+  }
+  catch (e) {
+    blockOk.value = false
+    blockMsg.value = friendly(e, `Could not unblock ${handle}.`)
+  }
+  finally { unblocking.value = null }
+}
+
+const isPrivate = ref(true)
+const initialPrivate = ref(true)
+const savingPrivacy = ref(false)
+const privacyMsg = ref('')
+const privacyOk = ref(false)
+const privacyChanged = computed(() => isPrivate.value !== initialPrivate.value)
+
 const nameChanged = computed(() => username.value !== initialUsername.value && username.value.length >= 3)
 
 function friendly(e: unknown, fallback: string): string {
@@ -166,6 +264,9 @@ onMounted(async () => {
     username.value = me.handle
     email.value = me.email
     hasPassword.value = me.hasPassword
+    isPrivate.value = me.isPrivate
+    initialPrivate.value = me.isPrivate
+    blocked.value = (await apiFetch<{ blocked: Blocked[] }>('/api/network/blocks').catch(() => ({ blocked: [] }))).blocked
   }
   catch {
     router.replace('/')
@@ -195,6 +296,28 @@ async function saveUsername() {
   }
   finally {
     savingName.value = false
+  }
+}
+
+async function savePrivacy() {
+  if (savingPrivacy.value || !privacyChanged.value) return
+  savingPrivacy.value = true
+  privacyMsg.value = ''
+  try {
+    const res = await apiFetch<{ isPrivate: boolean }>('/api/profile/privacy', {
+      method: 'POST',
+      body: { private: isPrivate.value },
+    })
+    initialPrivate.value = res.isPrivate
+    privacyOk.value = true
+    privacyMsg.value = res.isPrivate ? 'account is private' : 'account is public'
+  }
+  catch (e) {
+    privacyOk.value = false
+    privacyMsg.value = friendly(e, 'Could not update privacy.')
+  }
+  finally {
+    savingPrivacy.value = false
   }
 }
 
@@ -234,24 +357,6 @@ async function savePassword() {
 .settings-screen {
   padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px);
   max-width: 760px;
-}
-
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--psy-text-faint);
-  margin-bottom: 14px;
-}
-
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px);
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1;
-  color: var(--psy-text-highlighted);
-  margin: 0;
 }
 
 .loading {
@@ -302,27 +407,21 @@ async function savePassword() {
 }
 
 .field { display: block; }
-
-.micro {
-  display: block;
-  font-family: var(--psy-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--psy-tan);
-  margin-bottom: 7px;
-}
+.blocked-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.blocked-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.blocked-name { font-family: var(--psy-font-mono); font-size: 13px; color: var(--psy-text); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-row .psy-field-label { margin: 0; }
 
 .input {
   width: 100%;
   background: var(--psy-bg-inset);
-  border: 1px solid var(--psy-line-strong);
+  border: 1px solid var(--psy-field-border);
   border-radius: 2px;
   padding: 12px 13px;
   font-family: var(--psy-font-mono);
   font-size: 14px;
   color: var(--psy-text);
-  outline: none;
 }
 
 .input::placeholder { color: var(--psy-text-faint); }
@@ -340,6 +439,16 @@ async function savePassword() {
   gap: 16px;
 }
 
+.msg-region { margin-right: auto; }
+
+.hint {
+  margin-top: 6px;
+  font-family: var(--psy-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--psy-text-faint);
+}
+
 .msg {
   margin: 0;
   margin-right: auto;
@@ -349,28 +458,11 @@ async function savePassword() {
 }
 
 .msg--ok { color: var(--psy-signal); }
-.msg--err { color: var(--psy-locked); }
-
-.primary {
-  background: var(--psy-signal);
-  color: #fff;
-  border: none;
-  border-radius: 2px;
-  padding: 12px 20px;
-  font-family: var(--psy-font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.primary:hover:not(:disabled) { background: var(--psy-signal-400, var(--psy-signal)); }
-.primary:disabled { opacity: 0.5; cursor: default; }
+.msg--err { color: var(--psy-locked-text); }
 
 @media (max-width: 520px) {
   .card-foot { flex-direction: column; align-items: stretch; }
   .msg { margin-right: 0; }
-  .primary { width: 100%; }
+  .settings-submit { width: 100%; justify-content: center; }
 }
 </style>
