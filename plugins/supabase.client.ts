@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toAuthUser, type AuthUser } from '~/composables/useAuth'
+import { needsSecondFactor, tokenAal } from '~/server/utils/mfa'
 
 /**
  * Lazy Supabase provider.
@@ -18,6 +19,9 @@ export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig()
   const handle = useState<string>('userHandle', () => '')
   const authUser = useState<AuthUser | null>('authUser', () => null)
+  const privacyNotice = useState<boolean>('privacyNotice', () => false)
+  // True while the session is signed in but still owes its authenticator code.
+  const mfaRequired = useState<boolean>('mfaRequired', () => false)
 
   let clientPromise: Promise<SupabaseClient> | null = null
 
@@ -40,18 +44,25 @@ export default defineNuxtPlugin((nuxtApp) => {
     // and the USER_UPDATED that lands when an email upgrade is confirmed.
     supabase.auth.onAuthStateChange(async (event, session) => {
       authUser.value = toAuthUser(session?.user)
+      // Read the assurance level from the session itself: awaiting Supabase calls
+      // inside this callback can deadlock the auth client.
+      const owesCode = !!session && needsSecondFactor(tokenAal(session.access_token), session.user.factors)
+      mfaRequired.value = owesCode
       if (!session) {
         handle.value = ''
         try { localStorage.removeItem('psy_kick_handle') } catch { /* ignore */ }
       }
 
       // Ensure a profile row exists after sign-in (idempotent), and surface the handle.
-      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') && session) {
+      // MFA_CHALLENGE_VERIFIED: the code step just finished, so the server will now serve this session.
+      const ensureEvents = ['SIGNED_IN', 'INITIAL_SESSION', 'USER_UPDATED', 'MFA_CHALLENGE_VERIFIED']
+      if (ensureEvents.includes(event) && session && !owesCode) {
         try {
           const data = await ($fetch as any)('/api/profile/ensure', {
             method: 'POST',
             headers: { Authorization: `Bearer ${session.access_token}` },
           })
+          privacyNotice.value = data?.privacy_notice === true
           if (data?.handle) {
             handle.value = (data as { handle: string }).handle
             // Cache it so hydrateFromStorage() can restore it on the next cold

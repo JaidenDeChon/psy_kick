@@ -1,6 +1,7 @@
 import { getServerUser } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
 import { computeStats } from '../../utils/scoring'
+import { internalError } from '../../utils/http'
 
 // Operators need at least this many crowd-scored (quorum-met) sessions to appear
 // publicly on the board. Until then their rate is "held" — shown only to them.
@@ -11,6 +12,7 @@ interface Row {
   handle: string
   n_eligible: number
   n_crowd_hits: number
+  is_private?: boolean
 }
 
 function withStats(r: Row) {
@@ -39,16 +41,22 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await db
     .from('leaderboard_stats')
-    .select('user_id, handle, n_eligible, n_crowd_hits')
-  if (error) throw createError({ statusCode: 500, message: `Failed to load leaderboard: ${error.message}` })
+    .select('user_id, handle, n_eligible, n_crowd_hits, is_private')
+  if (error) internalError('network/leaderboard', error)
 
   const all = (data ?? []).map(withStats)
   // Rank by Wilson lower bound; tie-break on raw rate then sample size.
   all.sort((a, b) =>
     b.wilson_lower - a.wilson_lower || b.hit_rate - a.hit_rate || b.n - a.n)
 
+  // Private accounts stay off the public board (migration 009); their owner still
+  // sees their own row below.
+  const privateIds = new Set((data ?? []).filter(r => r.is_private).map(r => r.user_id))
+  // Nor does anyone who blocked the requester.
+  const { data: blockedBy } = await db.from('blocks').select('blocker_id').eq('blocked_id', user.id)
+  for (const b of blockedBy ?? []) privateIds.add(b.blocker_id)
   const standings = all
-    .filter(r => r.qualified)
+    .filter(r => r.qualified && !privateIds.has(r.user_id))
     .map((r, i) => ({ ...r, rank: i + 1 }))
 
   // The requester's own row — synthesised at n=0 if they have no crowd-scored

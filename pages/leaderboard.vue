@@ -1,97 +1,170 @@
 <template>
   <section class="lb-screen">
-    <div class="lb-head">
-      <div class="screen-eyebrow">// network · standings_and_activity</div>
-      <h1 class="screen-title">leaderboard</h1>
+    <ScreenHeader class="lb-head" eyebrow="network · standings_and_activity" title="leaderboard">
       <p class="lb-sub">
         Operators ranked by their crowd-scored hit rate. Must have at least
         <span class="lb-sub-em">{{ qualifyMin }} crowd-scored sessions</span> to appear on the board.
       </p>
-    </div>
+    </ScreenHeader>
 
     <div class="lb-grid">
       <!-- ── Standings ──────────────────────────────────────────────────── -->
-      <div class="standings">
+      <section class="standings" aria-labelledby="lb-standings-label">
+        <h2 id="lb-standings-label" class="sr-only">Standings</h2>
         <div class="standings-meta">
           <span>{{ qualifiedCount }} qualified</span>
         </div>
 
-        <div class="standings-header">
-          <span class="col-rank">rank</span>
-          <span class="col-op">operator</span>
-          <span class="col-sample">sample</span>
-          <span class="col-bar">hit_rate · vs 25%</span>
-          <span class="col-rate">rate</span>
+        <!-- Grid rows with ARIA table roles, so the standings read as a table
+             without changing the layout (WCAG 1.3.1). -->
+        <div role="table" aria-labelledby="lb-standings-label">
+        <div class="standings-header" role="row">
+          <span class="col-rank" role="columnheader">rank</span>
+          <span class="col-op" role="columnheader">operator</span>
+          <span class="col-sample" role="columnheader">sample</span>
+          <span class="col-bar" aria-hidden="true">hit_rate · vs 25%</span>
+          <span class="col-rate" role="columnheader">rate</span>
         </div>
 
-        <div v-if="loading" class="lb-empty">loading_</div>
+        <div v-if="loading" class="lb-empty" role="status">loading_</div>
 
         <template v-else>
-          <div v-for="row in standings" :key="row.user_id" class="standings-row" :class="{ 'standings-row--me': you && row.user_id === you.user_id }">
-            <span class="col-rank rank-num">{{ row.rank }}</span>
-            <span class="col-op op-cell">
-              <span class="op-avatar">{{ avatar(row.handle) }}</span>
+          <div v-for="row in standings" :key="row.user_id" class="standings-row" role="row" :class="{ 'standings-row--me': you && row.user_id === you.user_id }">
+            <span class="col-rank rank-num" role="cell">{{ row.rank }}</span>
+            <span class="col-op op-cell" role="cell">
+              <span class="op-avatar" aria-hidden="true">{{ avatar(row.handle) }}</span>
               <span class="op-name">{{ row.handle }}</span>
             </span>
-            <span class="col-sample sample">n = {{ row.n }}</span>
-            <span class="col-bar"><RateBar :rate="row.hit_rate" /></span>
-            <span class="col-rate rate-val">{{ pct(row.hit_rate) }}%</span>
+            <span class="col-sample sample" role="cell">n = {{ row.n }}</span>
+            <span class="col-bar" aria-hidden="true"><RateBar :rate="row.hit_rate" /></span>
+            <span class="col-rate rate-val" role="cell">{{ pct(row.hit_rate) }}%</span>
           </div>
 
-          <div v-if="standings.length === 0" class="lb-empty lb-empty--block">
-            <p>No operators have qualified yet.</p>
-            <p class="lb-empty-sub">the board opens once someone reaches {{ qualifyMin }} crowd-scored sessions</p>
+          <div v-if="standings.length === 0" class="lb-empty lb-empty--block" role="row">
+            <div role="cell">
+              <p>No operators have qualified yet.</p>
+              <p class="lb-empty-sub">the board opens once someone reaches {{ qualifyMin }} crowd-scored sessions</p>
+            </div>
           </div>
 
           <!-- you row — only shown when held off the board (qualified = highlighted above) -->
-          <div v-if="you && !you.qualified" class="standings-row standings-row--you">
-            <span class="col-rank rank-num">—</span>
-            <span class="col-op op-cell">
-              <span class="op-avatar op-avatar--you">y</span>
+          <div v-if="you && !you.qualified" class="standings-row standings-row--you" role="row">
+            <span class="col-rank rank-num" role="cell">—</span>
+            <span class="col-op op-cell" role="cell">
+              <span class="op-avatar op-avatar--you" aria-hidden="true">y</span>
               <span class="op-name">you</span>
             </span>
-            <span class="col-sample sample">n = {{ you.n }}</span>
-            <span class="col-bar"><span class="bar-held" /></span>
-            <span class="col-rate rate-val rate-val--held">held</span>
+            <span class="col-sample sample" role="cell">n = {{ you.n }}</span>
+            <span class="col-bar" aria-hidden="true"><span class="bar-held" /></span>
+            <span class="col-rate rate-val rate-val--held" role="cell">held</span>
           </div>
 
-          <div v-else-if="!you" class="standings-row standings-row--you">
-            <span class="col-rank rank-num">—</span>
-            <span class="col-op op-cell">
-              <span class="op-avatar op-avatar--you">y</span>
+          <div v-else-if="!you" class="standings-row standings-row--you" role="row">
+            <span class="col-rank rank-num" role="cell">—</span>
+            <span class="col-op op-cell" role="cell">
+              <span class="op-avatar op-avatar--you" aria-hidden="true">y</span>
               <span class="op-name">you</span>
             </span>
-            <span class="col-sample sample">n = 0</span>
-            <span class="col-bar"><span class="bar-held" /></span>
-            <span class="col-rate rate-val rate-val--held">sign in</span>
+            <span class="col-sample sample" role="cell">n = 0</span>
+            <span class="col-bar" aria-hidden="true"><span class="bar-held" /></span>
+            <span class="col-rate rate-val rate-val--held" role="cell">sign in</span>
           </div>
         </template>
+        </div>
 
         <!-- held note + progress -->
         <div v-if="you && !you.qualified" class="held-note">
           <p class="held-text">Your rate is held off the board until n ≥ {{ qualifyMin }}.</p>
           <div class="progress">
-            <div class="progress-track"><div class="progress-fill" :style="{ width: progressPct + '%' }" /></div>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" :style="{ width: progressPct + '%' }" /></div>
             <span class="progress-label">{{ you.n }} / {{ qualifyMin }} · {{ Math.max(0, qualifyMin - you.n) }} more to qualify</span>
           </div>
         </div>
         <div v-else-if="!you" class="held-note">
           <p class="held-text">Sign in with a confirmed account to enter the standings.</p>
         </div>
-      </div>
+      </section>
 
       <!-- ── Following · Activity ───────────────────────────────────────── -->
-      <aside class="activity">
+      <aside class="activity" aria-labelledby="lb-activity-label">
         <div class="activity-head">
-          <span class="activity-title">following · activity</span>
+          <h2 id="lb-activity-label" class="activity-title">following · activity</h2>
           <span class="activity-count">{{ followedCount }} followed</span>
         </div>
+
+        <!-- Follow requests to a private account (migration 009) -->
+        <section v-if="requests.length" class="requests" aria-labelledby="lb-requests-label">
+          <h3 id="lb-requests-label" class="label-mono requests-title">follow_requests · {{ requests.length }}</h3>
+          <div v-for="r in requests" :key="r.follower_id" class="activity-item">
+            <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(r.handle) }}</span>
+            <div class="activity-body requests-body">
+              <p class="activity-text"><span class="activity-actor">{{ r.handle }}</span> wants to follow you</p>
+              <div class="requests-actions">
+                <UButton size="xs" :loading="answering === r.follower_id" :aria-label="`approve ${r.handle}`" @click="answer(r.follower_id, true)">approve</UButton>
+                <UButton size="xs" color="neutral" variant="outline" :disabled="answering === r.follower_id" :aria-label="`decline ${r.handle}`" @click="answer(r.follower_id, false)">decline</UButton>
+                <UDropdownMenu :items="personMenu(r.follower_id, r.handle, false)">
+                  <UButton size="xs" color="neutral" variant="ghost" :aria-label="`more options for ${r.handle}`"><span aria-hidden="true">⋯</span></UButton>
+                  <template #item-leading="{ item }"><span class="menu-glyph" aria-hidden="true">{{ item.glyph }}</span></template>
+                </UDropdownMenu>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Approved followers: remove or block (migration 009) -->
+        <section v-if="followers.length" class="requests" aria-labelledby="lb-followers-label">
+          <h3 id="lb-followers-label" class="label-mono requests-title">followers · {{ followers.length }}</h3>
+          <div v-for="f in followers" :key="f.follower_id" class="activity-item">
+            <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(f.handle) }}</span>
+            <div class="activity-body requests-body">
+              <p class="activity-text"><span class="activity-actor">{{ f.handle }}</span> follows you</p>
+              <div class="requests-actions">
+                <UDropdownMenu :items="personMenu(f.follower_id, f.handle, true)">
+                  <UButton size="xs" color="neutral" variant="ghost" :loading="answering === f.follower_id" :aria-label="`options for follower ${f.handle}`"><span aria-hidden="true">⋯</span></UButton>
+                  <template #item-leading="{ item }"><span class="menu-glyph" aria-hidden="true">{{ item.glyph }}</span></template>
+                </UDropdownMenu>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="msg-region" role="status"><p v-if="peopleMsg" class="activity-meta">{{ peopleMsg }}</p></div>
+
+        <!-- Remove follower / block user confirm (irreversible from this page). -->
+        <DialogShell
+          v-model:open="showConfirm"
+          :eyebrow="pending?.kind === 'block' ? 'blocks_user' : 'removes_follower'"
+          :title="pending?.kind === 'block' ? `Block ${pending?.handle}?` : `Remove ${pending?.handle}?`"
+          tone="warn"
+          :dismissible="!confirming"
+          :close-disabled="confirming"
+        >
+          <div class="dialog-stack">
+            <p v-if="pending?.kind === 'block'" class="dialog-copy">
+              {{ pending?.handle }} stops following you, and you stop following them. They can't follow you again or see your hits, misses and released sessions until you unblock them in my_profile.
+            </p>
+            <p v-else class="dialog-copy">
+              {{ pending?.handle }} stops following you and can't see your hits, misses and released sessions while your account is private. They can ask to follow you again.
+            </p>
+            <p v-if="confirmError" class="dialog-error" role="alert">{{ confirmError }}</p>
+          </div>
+
+          <template #footer>
+            <div class="modal-footer-btns">
+              <UButton color="neutral" variant="ghost" :disabled="confirming" @click="showConfirm = false">
+                cancel
+              </UButton>
+              <UButton :loading="confirming" color="error" @click="confirmAction">
+                <span aria-hidden="true">{{ pending?.kind === 'block' ? '⊘' : '⊖' }} </span>{{ pending?.kind === 'block' ? 'block' : 'remove' }}
+              </UButton>
+            </div>
+          </template>
+        </DialogShell>
 
         <div class="activity-feed">
           <div v-if="loading" class="lb-empty">loading_</div>
           <template v-else-if="events.length">
             <div v-for="ev in events" :key="ev.id" class="activity-item">
-              <span class="op-avatar op-avatar--sm">{{ avatar(ev.actor_handle) }}</span>
+              <span class="op-avatar op-avatar--sm" aria-hidden="true">{{ avatar(ev.actor_handle) }}</span>
               <div class="activity-body">
                 <!-- eventText returns fixed, controlled markup (no user input interpolated) -->
                 <p class="activity-text"><span class="activity-actor">{{ ev.actor_handle }}</span> <span v-html="eventText(ev)" /></p>
@@ -107,7 +180,7 @@
 
         <!-- awaiting judgment callout -->
         <div class="awaiting" :class="{ 'awaiting--off': awaitingCount === 0 }">
-          <div class="awaiting-eyebrow">▣ awaiting_your_judgment</div>
+          <div class="awaiting-eyebrow"><span aria-hidden="true">▣ </span>awaiting_your_judgment</div>
           <p class="awaiting-text">
             {{ awaitingCount > 0
               ? `${awaitingCount} session${awaitingCount === 1 ? '' : 's'} need an independent judge.`
@@ -121,6 +194,8 @@
 </template>
 
 <script setup lang="ts">
+usePageTitle('Leaderboard')
+
 const { apiFetch } = useApi()
 
 interface Row {
@@ -139,6 +214,78 @@ const qualifiedCount = ref(0)
 const qualifyMin = ref(20)
 const events = ref<ActivityEvent[]>([])
 const followedCount = ref(0)
+interface FollowRequest { follower_id: string; handle: string; created_at: string }
+const requests = ref<FollowRequest[]>([])
+const answering = ref<string | null>(null)
+interface Follower { follower_id: string; handle: string; since: string }
+const followers = ref<Follower[]>([])
+const peopleMsg = ref('')
+
+// Menu items for one person: remove (followers only) and block. The glyphs follow
+// the app's existing glyph icons (sidebar); the label carries the meaning.
+// Both steps can't be undone from here, so each opens a warn confirm first
+// (design system §9 rule 9).
+function personMenu(userId: string, handle: string, isFollower: boolean) {
+  const items: { label: string; glyph: string; onSelect: () => void }[] = []
+  if (isFollower) items.push({ label: 'remove follower', glyph: '⊖', onSelect: () => askConfirm('remove', userId, handle) })
+  items.push({ label: 'block user', glyph: '⊘', onSelect: () => askConfirm('block', userId, handle) })
+  return [items]
+}
+
+interface PendingAction { kind: 'remove' | 'block'; userId: string; handle: string }
+const pending = ref<PendingAction | null>(null)
+const showConfirm = ref(false)
+const confirmError = ref('')
+const confirming = ref(false)
+
+function askConfirm(kind: PendingAction['kind'], userId: string, handle: string) {
+  pending.value = { kind, userId, handle }
+  confirmError.value = ''
+  peopleMsg.value = ''
+  showConfirm.value = true
+}
+
+async function confirmAction() {
+  const action = pending.value
+  if (!action) return
+  confirming.value = true
+  answering.value = action.userId
+  confirmError.value = ''
+  try {
+    if (action.kind === 'remove') {
+      await apiFetch('/api/network/followers', { method: 'POST', body: { follower_id: action.userId } })
+      followers.value = followers.value.filter(f => f.follower_id !== action.userId)
+      peopleMsg.value = `${action.handle} no longer follows you`
+    }
+    else {
+      await apiFetch('/api/network/block', { method: 'POST', body: { user_id: action.userId, block: true } })
+      followers.value = followers.value.filter(f => f.follower_id !== action.userId)
+      requests.value = requests.value.filter(r => r.follower_id !== action.userId)
+      peopleMsg.value = `${action.handle} is blocked · unblock in my_profile`
+    }
+    showConfirm.value = false
+  }
+  catch {
+    // The dialog stays open so the failure is read where the step was taken.
+    confirmError.value = action.kind === 'remove'
+      ? `Could not remove ${action.handle}. Try again.`
+      : `Could not block ${action.handle}. Try again.`
+  }
+  finally {
+    confirming.value = false
+    answering.value = null
+  }
+}
+
+async function answer(followerId: string, approve: boolean) {
+  answering.value = followerId
+  try {
+    await apiFetch('/api/network/requests', { method: 'POST', body: { follower_id: followerId, approve } })
+    requests.value = requests.value.filter(r => r.follower_id !== followerId)
+  }
+  catch { /* leave it listed so it can be retried */ }
+  finally { answering.value = null }
+}
 const awaitingCount = ref(0)
 const reviewQueueCount = useState<number>('reviewQueueCount', () => 0)
 
@@ -167,11 +314,15 @@ function timeAgo(iso: string) {
 
 onMounted(async () => {
   try {
-    const [lb, act, q] = await Promise.all([
+    const [lb, act, q, req, fol] = await Promise.all([
       apiFetch<{ standings: Row[]; qualified_count: number; qualify_min: number; you: Row | null }>('/api/network/leaderboard'),
       apiFetch<{ events: ActivityEvent[]; followed_count: number }>('/api/network/activity'),
       apiFetch<{ count: number; eligible: boolean }>('/api/review/queue').catch(() => ({ count: 0, eligible: false })),
+      apiFetch<{ requests: FollowRequest[] }>('/api/network/requests').catch(() => ({ requests: [] })),
+      apiFetch<{ followers: Follower[] }>('/api/network/followers').catch(() => ({ followers: [] })),
     ])
+    requests.value = req.requests
+    followers.value = fol.followers
     standings.value = lb.standings
     you.value = lb.you
     qualifiedCount.value = lb.qualified_count
@@ -189,15 +340,6 @@ onMounted(async () => {
 <style scoped>
 .lb-screen { padding: clamp(40px, 6vw, 64px) clamp(22px, 6vw, 72px) clamp(48px, 7vw, 72px); }
 
-.screen-eyebrow {
-  font-family: var(--psy-font-mono);
-  font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--psy-text-faint); margin-bottom: 14px;
-}
-.screen-title {
-  font-size: clamp(32px, 6vw, 46px); font-weight: 900; letter-spacing: -0.025em;
-  line-height: 1; color: var(--psy-text-highlighted); margin: 0;
-}
 .lb-sub { font-size: 14px; color: var(--psy-text-muted); margin: 16px 0 0; max-width: 60ch; }
 .lb-sub-em { color: var(--psy-tan); }
 
@@ -292,6 +434,11 @@ onMounted(async () => {
 .activity-count { font-family: var(--psy-font-mono); font-size: 10px; color: var(--psy-text-faint); }
 
 .activity-feed { display: flex; flex-direction: column; }
+.requests { margin-bottom: 18px; }
+.requests-title { margin: 0 0 4px; }
+.requests-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.requests-actions { display: flex; gap: 8px; }
+.menu-glyph { width: 1.1em; text-align: center; }
 .activity-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--psy-line); }
 .activity-body { min-width: 0; }
 .activity-text { font-size: 13px; line-height: 1.5; color: var(--psy-text-muted); margin: 0; }
@@ -348,4 +495,8 @@ onMounted(async () => {
   .col-bar { grid-area: bar; }
   .col-sample { grid-area: sample; }
 }
+.dialog-stack { display: flex; flex-direction: column; gap: 14px; }
+.dialog-copy { font-size: 14px; color: var(--psy-text-muted); }
+.dialog-error { margin: 0; font-size: 13px; line-height: 1.5; color: var(--psy-locked-text); }
+.modal-footer-btns { display: flex; gap: 12px; justify-content: flex-end; width: 100%; }
 </style>

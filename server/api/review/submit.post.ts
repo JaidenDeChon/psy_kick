@@ -1,5 +1,7 @@
 import { getServerUser, requireCloudVerified } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
+import { internalError, validate } from '../../utils/http'
+import { parseRanking, parseUuid } from '../../utils/validation'
 
 /**
  * Record one blind crowd-judgement. The session must be in THIS judge's
@@ -13,17 +15,7 @@ export default defineEventHandler(async (event) => {
   requireCloudVerified(user)
 
   const body = await readBody(event)
-  const sessionId: string | undefined = body?.session_id
-  const ranking: Record<string, number> = body?.ranking
-
-  if (!sessionId) throw createError({ statusCode: 400, message: 'session_id is required' })
-  if (!ranking || typeof ranking !== 'object') {
-    throw createError({ statusCode: 400, message: 'ranking must map candidate_id → rank' })
-  }
-  const ranks = Object.values(ranking)
-  if (ranks.length !== 4 || ![1, 2, 3, 4].every(r => ranks.includes(r))) {
-    throw createError({ statusCode: 400, message: 'Must rank all 4 candidates 1–4 with no ties' })
-  }
+  const sessionId = validate(() => parseUuid(body?.session_id, 'session_id'))
 
   const db = useServiceRoleClient()
 
@@ -31,7 +23,7 @@ export default defineEventHandler(async (event) => {
   // check enforces every pool rule (locked, opted-in, owner verified, not own, not
   // already judged) from one source of truth.
   const { data: queue, error: qErr } = await db.rpc('review_queue', { judge: user.id })
-  if (qErr) throw createError({ statusCode: 500, message: `Failed to verify queue: ${qErr.message}` })
+  if (qErr) internalError('review/submit', qErr)
   const rows = queue ?? []
   if (!rows.some((r: { session_id: string }) => r.session_id === sessionId)) {
     throw createError({ statusCode: 409, message: 'This session is no longer available to judge.' })
@@ -42,17 +34,12 @@ export default defineEventHandler(async (event) => {
     .from('session_candidates')
     .select('id, is_target')
     .eq('session_id', sessionId)
-  if (!candidates || candidates.length !== 4) {
-    throw createError({ statusCode: 500, message: 'Candidate data incomplete' })
-  }
+  if (!candidates || candidates.length !== 4) internalError('review/submit', 'candidate data incomplete')
   const target = candidates.find(c => c.is_target)
   if (!target) throw createError({ statusCode: 500, message: 'Target candidate not found' })
 
-  // Every submitted candidate id must belong to this session (no ties already checked).
-  const validIds = new Set(candidates.map(c => c.id))
-  if (Object.keys(ranking).length !== 4 || !Object.keys(ranking).every(id => validIds.has(id))) {
-    throw createError({ statusCode: 400, message: 'Ranking does not match this session’s candidates' })
-  }
+  // Exactly this session's four candidates, ranked 1–4 once each.
+  const ranking = validate(() => parseRanking(body?.ranking, candidates.map(c => c.id)))
 
   const targetRank = ranking[target.id]
   const hit = targetRank === 1
@@ -70,7 +57,7 @@ export default defineEventHandler(async (event) => {
     if (jErr.code === '23505') {
       throw createError({ statusCode: 409, message: 'You have already judged this session.' })
     }
-    throw createError({ statusCode: 500, message: `Failed to save judgement: ${jErr.message}` })
+    internalError('review/submit', jErr)
   }
 
   // remaining = the queue minus the session just judged.

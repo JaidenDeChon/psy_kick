@@ -3,28 +3,30 @@
     <div class="hiw">
       <!-- nav (top) — duplicated at the bottom; both share .hiw-nav / .hiw-btn -->
       <div class="hiw-nav">
+        <!-- aria-disabled, not disabled: a disabled button drops keyboard
+             focus to the page when you reach either end (WCAG 2.4.3). -->
         <UButton
           size="md"
           color="neutral"
           variant="outline"
           class="hiw-btn"
-          :disabled="idx === 0"
+          :aria-disabled="idx === 0 ? 'true' : undefined"
           @click="prev"
         >
-          ← back
+          <span aria-hidden="true">← </span>back
         </UButton>
 
-        <span class="hiw-pos">{{ idx + 1 }} / {{ slides.length }}</span>
+        <span class="hiw-pos" role="status"><span class="sr-only">Step </span>{{ idx + 1 }}<span aria-hidden="true"> / </span><span class="sr-only"> of </span>{{ slides.length }}</span>
 
         <UButton
           size="md"
           color="neutral"
           variant="outline"
           class="hiw-btn"
-          :disabled="idx === slides.length - 1"
+          :aria-disabled="idx === slides.length - 1 ? 'true' : undefined"
           @click="next"
         >
-          next →
+          next<span aria-hidden="true"> →</span>
         </UButton>
       </div>
 
@@ -41,8 +43,20 @@
           :key="s.n"
           class="hiw-art"
           :class="{ 'is-active': s.n === current.n }"
-          :paused="s.n !== current.n"
+          :paused="s.n !== current.n || animPaused"
         />
+      </div>
+      <!-- The illustrations loop, so they get a pause control (WCAG 2.2.2). -->
+      <div v-if="current.comp" class="hiw-anim-toggle">
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          class="hiw-btn"
+          @click="animPaused = !animPaused"
+        >
+          {{ animPaused ? 'play_animation' : 'pause_animation' }}
+        </UButton>
       </div>
 
       <!-- Description, pulled verbatim from the shared ProtocolSteps source and
@@ -69,23 +83,23 @@
           color="neutral"
           variant="outline"
           class="hiw-btn"
-          :disabled="idx === 0"
+          :aria-disabled="idx === 0 ? 'true' : undefined"
           @click="prev"
         >
-          ← back
+          <span aria-hidden="true">← </span>back
         </UButton>
 
-        <span class="hiw-pos">{{ idx + 1 }} / {{ slides.length }}</span>
+        <span class="hiw-pos" aria-hidden="true">{{ idx + 1 }} / {{ slides.length }}</span>
 
         <UButton
           size="md"
           color="neutral"
           variant="outline"
           class="hiw-btn"
-          :disabled="idx === slides.length - 1"
+          :aria-disabled="idx === slides.length - 1 ? 'true' : undefined"
           @click="next"
         >
-          next →
+          next<span aria-hidden="true"> →</span>
         </UButton>
       </div>
     </div>
@@ -96,7 +110,6 @@
           size="lg"
           color="neutral"
           variant="outline"
-          style="font-family: var(--psy-font-mono); letter-spacing: 0.06em"
           @click="open = false"
         >
           dismiss
@@ -147,6 +160,7 @@ const animatedSlides = slides.filter(
 )
 
 const idx = ref(0)
+const animPaused = ref(false)
 const current = computed<Slide>(() => slides[idx.value] ?? slides[0]!)
 
 // Open state of step 07's metrics accordion. Reset shut whenever the slide
@@ -155,6 +169,7 @@ const current = computed<Slide>(() => slides[idx.value] ?? slides[0]!)
 const resultsOpen = ref(false)
 
 function go(delta: number) {
+  // The end buttons are aria-disabled (still focusable), so clamp here.
   idx.value = Math.min(Math.max(idx.value + delta, 0), slides.length - 1)
 }
 const prev = () => go(-1)
@@ -185,16 +200,17 @@ watch(open, (isOpen) => {
   gap: 12px;
 }
 
-.hiw-btn {
-  font-family: var(--psy-font-mono);
-  letter-spacing: 0.06em;
-}
-
 /* Make the disabled end-of-range button read as clearly inert. Slightly higher
    specificity than Nuxt UI's own disabled utilities so these win. */
-.hiw-nav .hiw-btn:disabled {
+.hiw-nav .hiw-btn[aria-disabled="true"] {
   opacity: 0.3;
   cursor: not-allowed;
+}
+
+.hiw-anim-toggle {
+  display: flex;
+  justify-content: center;
+  margin-top: -8px;
 }
 
 .hiw-pos {

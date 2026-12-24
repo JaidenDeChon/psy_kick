@@ -2,7 +2,7 @@
   <div>
     <!-- CRV overview — intro lede, not a card (dialog only) -->
     <div v-if="showIntro" class="steps-intro">
-      <div class="steps-intro-title">Controlled Remote Viewing</div>
+      <h3 class="steps-intro-title">Controlled Remote Viewing</h3>
       <div class="step-desc">
         <p>
           CRV, or Controlled Remote Viewing, is a Remote Viewing protocol created primarily by
@@ -18,8 +18,8 @@
     <div v-if="showSteps" class="steps" :class="[`steps--${layout}`, { 'steps--bare': bare }]">
       <!-- 01 -->
       <div v-if="showStep(1)" class="psy-card step-card">
-        <div class="step-num">01</div>
-        <div class="step-name">clear your mind</div>
+        <div class="step-num" aria-hidden="true">01</div>
+        <h3 class="step-name">clear your mind</h3>
         <div class="step-desc">
           <p>
             Practicing is best in a quiet room with few distractions. Take some deep breaths and get
@@ -31,8 +31,8 @@
 
       <!-- 02 -->
       <div v-if="showStep(2)" class="psy-card step-card">
-        <div class="step-num">02</div>
-        <div class="step-name">draw an ideogram</div>
+        <div class="step-num" aria-hidden="true">02</div>
+        <h3 class="step-name">draw an ideogram</h3>
         <div class="step-desc">
           <p>
             An ideogram is a random, spontaneous scribble drawn in less than a second. It doesn't
@@ -45,8 +45,8 @@
 
       <!-- 03 -->
       <div v-if="showStep(3)" class="psy-card step-card">
-        <div class="step-num step-num--signal">03</div>
-        <div class="step-name">begin capturing</div>
+        <div class="step-num step-num--signal" aria-hidden="true">03</div>
+        <h3 class="step-name">begin capturing</h3>
         <div class="step-desc">
           <p>
             Jot down any signal you get. You might get a visual of a red brick wall, or a feeling that
@@ -59,8 +59,8 @@
 
       <!-- 04 -->
       <div v-if="showStep(4)" class="psy-card step-card">
-        <div class="step-num">04</div>
-        <div class="step-name">lock in</div>
+        <div class="step-num" aria-hidden="true">04</div>
+        <h3 class="step-name">lock in</h3>
         <div class="step-desc">
           <p>Lock in your notes and drawings. After you complete your session, everything becomes read-only to prevent cheating.</p>
         </div>
@@ -68,8 +68,8 @@
 
       <!-- 05 -->
       <div v-if="showStep(5)" class="psy-card step-card">
-        <div class="step-num">05</div>
-        <div class="step-name">judge vs decoys</div>
+        <div class="step-num" aria-hidden="true">05</div>
+        <h3 class="step-name">judge vs decoys</h3>
         <div class="step-desc">
           <p>
             Before your target is revealed, you will be shown 4 images. One of them is your target,
@@ -82,8 +82,8 @@
 
       <!-- 06 -->
       <div v-if="showStep(6)" class="psy-card step-card">
-        <div class="step-num step-num--signal">06</div>
-        <div class="step-name">reveal the target</div>
+        <div class="step-num step-num--signal" aria-hidden="true">06</div>
+        <h3 class="step-name">reveal the target</h3>
         <div class="step-desc">
           <p>
             Your target is finally revealed. <em>This step is considered to be very important to the
@@ -95,8 +95,8 @@
 
       <!-- 07 -->
       <div v-if="showStep(7)" class="psy-card step-card">
-        <div class="step-num">07</div>
-        <div class="step-name">see your results</div>
+        <div class="step-num" aria-hidden="true">07</div>
+        <h3 class="step-name">see your results</h3>
         <div class="step-desc">
           <p>
             See your results. Your sketch will be shown alongside the image you viewed for easy
@@ -280,7 +280,7 @@ const showStep = (n: number) => props.only === undefined || props.only === n
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--psy-text-muted);
-  transition: color 0.15s ease;
+  transition: color var(--psy-dur-fade) ease;
 }
 
 .step-accordion-summary::-webkit-details-marker { display: none; }

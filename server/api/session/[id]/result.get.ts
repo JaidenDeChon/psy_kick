@@ -1,11 +1,13 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { validate } from '../../../utils/http'
+import { parseUuid } from '../../../utils/validation'
 import { computeStats } from '../../../utils/scoring'
 import { getSignedImageUrl } from '../../../utils/images'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   const { data: session } = await db
@@ -23,6 +25,7 @@ export default defineEventHandler(async (event) => {
     .from('judgements')
     .select('hit, ranking')
     .eq('session_id', sessionId)
+    .eq('judger_id', user.id) // the owner's own self-judgement, never a crowd vote
     .order('created_at', { ascending: false })
     .limit(1)
     .single()

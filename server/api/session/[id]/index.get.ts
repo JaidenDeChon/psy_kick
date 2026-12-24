@@ -1,9 +1,11 @@
 import { getServerUser } from '../../../utils/auth'
 import { useServiceRoleClient } from '../../../utils/supabase'
+import { validate } from '../../../utils/http'
+import { parseUuid } from '../../../utils/validation'
 
 export default defineEventHandler(async (event) => {
   const { user } = await getServerUser(event)
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = validate(() => parseUuid(getRouterParam(event, 'id'), 'session id'))
   const db = useServiceRoleClient()
 
   const { data: session } = await db

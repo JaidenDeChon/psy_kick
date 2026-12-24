@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { useServiceRoleClient } from '../../utils/supabase'
+import { throttleAuth, validate } from '../../utils/http'
+import { parseIdentity, parsePassword } from '../../utils/validation'
 
 /**
  * Username-or-email sign-in. The identity field accepts either; emails are never
@@ -8,10 +10,13 @@ import { useServiceRoleClient } from '../../utils/supabase'
  * success; a single generic 401 on any failure (no username/email enumeration).
  */
 export default defineEventHandler(async (event) => {
-  const { identity, password } = await readBody(event)
-  if (typeof identity !== 'string' || typeof password !== 'string' || !identity || !password) {
-    throw createError({ statusCode: 400, message: 'identity and password are required' })
-  }
+  const body = await readBody(event)
+  const identity = validate(() => parseIdentity(body?.identity))
+  const password = validate(() => parsePassword(body?.password))
+
+  // Count the attempt before any lookup (§5.2): Supabase Auth only sees Netlify's
+  // IPs here, so its own per-IP limit can't stop password guessing.
+  await throttleAuth(event, 'login', identity)
 
   const config = useRuntimeConfig()
   const invalid = () => createError({ statusCode: 401, message: 'Invalid username/email or password' })

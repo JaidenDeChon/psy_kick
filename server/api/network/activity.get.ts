@@ -11,7 +11,8 @@ interface ActivityEvent {
 
 /**
  * Read-only feed of recent activity from the people the requester follows, plus
- * new followers. Judging never happens here — watching and judging are kept
+ * new followers. Only ACCEPTED follows count (migration 009): a private account's
+ * results reach a follower only after the owner approves the request. Judging never happens here — watching and judging are kept
  * separate by design (anti-collusion, §5.1). Empty until there's follow data.
  */
 export default defineEventHandler(async (event) => {
@@ -24,12 +25,14 @@ export default defineEventHandler(async (event) => {
     .from('follows')
     .select('followee_id')
     .eq('follower_id', user.id)
+    .eq('status', 'accepted') // a pending request to a private account shows nothing
   const followeeIds = (following ?? []).map(f => f.followee_id)
 
   const { data: followers } = await db
     .from('follows')
     .select('follower_id, created_at')
     .eq('followee_id', user.id)
+    .eq('status', 'accepted') // requests are listed by network/requests instead
     .order('created_at', { ascending: false })
     .limit(10)
 
@@ -106,5 +109,11 @@ export default defineEventHandler(async (event) => {
 
   events.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
 
-  return { events: events.slice(0, 12), followed_count: followeeIds.length }
+  const { count: pendingRequests } = await db
+    .from('follows')
+    .select('follower_id', { count: 'exact', head: true })
+    .eq('followee_id', user.id)
+    .eq('status', 'pending')
+
+  return { events: events.slice(0, 12), followed_count: followeeIds.length, pending_requests: pendingRequests ?? 0 }
 })

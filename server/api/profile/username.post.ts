@@ -1,6 +1,7 @@
 import { getServerUser } from '../../utils/auth'
 import { useServiceRoleClient } from '../../utils/supabase'
-import { USERNAME_RE } from '../../utils/handles'
+import { internalError, validate } from '../../utils/http'
+import { parseUsername } from '../../utils/validation'
 
 /**
  * Change the current user's public username (profiles.handle). The authenticated
@@ -13,10 +14,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, message: 'Sign in to change your username.' })
   }
 
-  const { username } = await readBody(event)
-  if (typeof username !== 'string' || !USERNAME_RE.test(username)) {
-    throw createError({ statusCode: 400, message: 'Username must be 3–20 chars: letters, numbers, or underscore.' })
-  }
+  const body = await readBody(event)
+  const username = validate(() => parseUsername(body?.username))
 
   const db = useServiceRoleClient()
   const { error } = await db
@@ -27,7 +26,7 @@ export default defineEventHandler(async (event) => {
     if (error.code === '23505') {
       throw createError({ statusCode: 409, message: 'That username is taken — pick another.' })
     }
-    throw createError({ statusCode: 500, message: `Failed to update username: ${error.message}` })
+    internalError('profile/username', error)
   }
 
   return { handle: username }

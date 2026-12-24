@@ -1,0 +1,264 @@
+{
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "mobile": true
+    }
+  ],
+  "themes": [
+    {
+      "name": "light",
+      "color_scheme": "light",
+      "local_storage": {
+        "nuxt-color-mode": "light"
+      }
+    },
+    {
+      "name": "dark",
+      "color_scheme": "dark",
+      "local_storage": {
+        "nuxt-color-mode": "dark"
+      }
+    }
+  ],
+  "wait_ms": 1200,
+  "full_page": false,
+  "loading_selectors": [
+    ".loading",
+    ".empty-state:not(.empty-state--block)",
+    ".lb-empty:not(.lb-empty--block)"
+  ],
+  "auth": {
+    "login_path": "/",
+    "open_selector": [
+      ".topbar-menu",
+      "button:has-text(\"sign_in / sign_up\")"
+    ],
+    "email_selector": "#auth-identity",
+    "password_selector": "#auth-password",
+    "submit_selector": "form button[type=submit]"
+  },
+  "routes": [
+    {
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "name": "Skip link and focus ring",
+      "path": "/",
+      "actions": [
+        {
+          "press": "Tab"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ],
+      "full_page": false
+    },
+    {
+      "name": "Sign-in dialog",
+      "path": "/",
+      "actions": [
+        {
+          "click": "button:has-text(\"sign_in / sign_up\")"
+        },
+        {
+          "wait_for": "#auth-identity"
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Sign-up dialog",
+      "path": "/",
+      "actions": [
+        {
+          "click": "button:has-text(\"sign_in / sign_up\")"
+        },
+        {
+          "wait_for": "#auth-identity"
+        },
+        {
+          "click": ".tabs .tab:nth-child(2)"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Reset access dialog",
+      "path": "/",
+      "actions": [
+        {
+          "click": "button:has-text(\"sign_in / sign_up\")"
+        },
+        {
+          "wait_for": "#auth-identity"
+        },
+        {
+          "click": ".forgot"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "Reset password page",
+      "path": "/auth/reset"
+    },
+    {
+      "name": "Confirm email page",
+      "path": "/auth/confirm"
+    },
+    {
+      "name": "Leaderboard",
+      "path": "/leaderboard"
+    },
+    {
+      "name": "Sessions",
+      "path": "/sessions",
+      "auth": true
+    },
+    {
+      "name": "History",
+      "path": "/history",
+      "auth": true
+    },
+    {
+      "name": "Stats",
+      "path": "/stats",
+      "auth": true
+    },
+    {
+      "name": "Review others",
+      "path": "/review_others",
+      "auth": true
+    },
+    {
+      "name": "Settings",
+      "path": "/settings",
+      "auth": true
+    },
+    {
+      "name": "Settings, bottom",
+      "path": "/settings",
+      "auth": true,
+      "actions": [
+        {
+          "scroll_to": ".cards > :last-child"
+        },
+        {
+          "wait": 400
+        }
+      ]
+    },
+    {
+      "name": "Two-factor setup",
+      "path": "/settings",
+      "auth": true,
+      "actions": [
+        {
+          "click": "button:has-text(\"set_up →\"), h2:has-text(\"security\") >> nth=-1"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "scroll_to": ".cards > :last-child"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "viewports": [
+        "desktop"
+      ]
+    },
+    {
+      "name": "How sessions work dialog",
+      "path": "/sessions",
+      "auth": true,
+      "actions": [
+        {
+          "click": "button:has-text(\"how does this work?\")"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "Score info dialog",
+      "path": "/history",
+      "auth": true,
+      "actions": [
+        {
+          "click": "button[aria-label=\"what self and crowd mean\"]"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "Stats info dialog",
+      "path": "/stats",
+      "auth": true,
+      "actions": [
+        {
+          "click": "button:has-text(\"what these mean\")"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "Session cool-down",
+      "path": "/session/00000000-0000-4000-8000-000000000001/cool-down",
+      "auth": true
+    },
+    {
+      "name": "Session capture",
+      "path": "/session/00000000-0000-4000-8000-000000000001/capture",
+      "auth": true
+    },
+    {
+      "name": "Session judge",
+      "path": "/session/00000000-0000-4000-8000-000000000002/judge",
+      "auth": true
+    },
+    {
+      "name": "Session reveal",
+      "path": "/session/00000000-0000-4000-8000-000000000003/reveal",
+      "auth": true,
+      "wait_ms": 3000
+    },
+    {
+      "name": "Session result",
+      "path": "/session/00000000-0000-4000-8000-000000000003/result",
+      "auth": true
+    }
+  ]
+}

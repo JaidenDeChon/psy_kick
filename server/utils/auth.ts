@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import type { User } from '@supabase/supabase-js'
 import { useUserClient } from './supabase'
+import { MFA_REQUIRED, needsSecondFactor, tokenAal } from './mfa'
 
 /**
  * Whether the account can sign in with a password (an `email` provider/identity
@@ -47,6 +48,17 @@ export async function getServerUser(event: H3Event) {
 
   if (error || !user) {
     throw createError({ statusCode: 401, message: 'Invalid or expired token' })
+  }
+
+  // Accounts with an authenticator app must finish the second step (aal2) before
+  // any route serves them. getUser() above has verified the token, so its claims
+  // can be read as-is.
+  if (needsSecondFactor(tokenAal(token), user.factors)) {
+    throw createError({
+      statusCode: 401,
+      message: 'Enter the code from your authenticator app to continue.',
+      data: { code: MFA_REQUIRED },
+    })
   }
 
   return { user, token }

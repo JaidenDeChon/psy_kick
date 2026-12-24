@@ -1,90 +1,128 @@
 <template>
   <div class="app-shell" :class="{ 'nav-open': mobileOpen }">
+    <a href="#main" class="skip-link" @click.prevent="focusMain">Skip to main content</a>
+
     <!-- Mobile top bar — only shows below the sidebar breakpoint -->
     <header class="mobile-topbar">
-      <NuxtLink to="/" class="topbar-logo">psy_kick<span class="blink-underscore">_</span></NuxtLink>
-      <button class="topbar-menu" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
-        <span v-if="!mobileOpen">≡</span>
-        <span v-else>✕</span>
-      </button>
+      <NuxtLink to="/" class="topbar-logo">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></NuxtLink>
+      <UButton
+        ref="menuButton"
+        color="neutral"
+        variant="outline"
+        size="lg"
+        square
+        class="topbar-menu"
+        aria-label="Menu"
+        aria-controls="site-sidebar"
+        :aria-expanded="mobileOpen ? 'true' : 'false'"
+        @click="mobileOpen = !mobileOpen"
+      >
+        <span v-if="!mobileOpen" aria-hidden="true">≡</span>
+        <span v-else aria-hidden="true">✕</span>
+      </UButton>
     </header>
 
     <!-- Drawer backdrop (mobile) -->
     <div v-if="mobileOpen" class="nav-backdrop" @click="mobileOpen = false" />
 
-    <!-- Sidebar -->
-    <aside class="psy-sidebar">
+    <!-- Sidebar. Below the breakpoint it's an off-canvas drawer: inert while
+         closed so keyboard and screen-reader users can't land in it unseen. -->
+    <aside id="site-sidebar" class="psy-sidebar" :inert="drawerHidden || undefined" @keydown.esc="closeDrawer">
       <div class="sidebar-brand">
-        <NuxtLink to="/" class="sidebar-logo">psy_kick<span class="blink-underscore">_</span></NuxtLink>
+        <NuxtLink to="/" class="sidebar-logo">psy_kick<span class="blink-underscore psy-cursor-blink" aria-hidden="true">_</span></NuxtLink>
         <div class="sidebar-eyebrow">remote_viewing_practice</div>
       </div>
 
-      <nav class="sidebar-nav">
-        <NuxtLink
-          v-for="link in navLinks"
-          :key="link.to"
-          :to="link.to"
-          class="sidebar-link"
-          :class="{ 'sidebar-link--active': isLinkActive(link) }"
-        >
-          <span class="sidebar-glyph">{{ link.glyph }}</span>
-          <span>{{ link.label }}</span>
-        </NuxtLink>
+      <nav class="sidebar-nav" aria-label="Main">
+        <ul class="sidebar-list">
+          <li v-for="link in navLinks" :key="link.to">
+            <NuxtLink
+              :to="link.to"
+              class="sidebar-link"
+              :class="{ 'sidebar-link--active': isLinkActive(link) }"
+              :aria-current="isLinkActive(link) ? 'page' : undefined"
+            >
+              <span class="sidebar-glyph" aria-hidden="true">{{ link.glyph }}</span>
+              <span>{{ link.label }}</span>
+            </NuxtLink>
+          </li>
+        </ul>
 
-        <div class="sidebar-section">// network</div>
+        <p id="nav-network-label" class="sidebar-section">// network</p>
 
-        <NuxtLink
-          v-for="link in networkLinks"
-          :key="link.to"
-          :to="link.to"
-          class="sidebar-link"
-          :class="{ 'sidebar-link--active': isLinkActive(link) }"
-        >
-          <span class="sidebar-glyph">{{ link.glyph }}</span>
-          <span class="sidebar-link-label">{{ link.label }}</span>
-          <ClientOnly>
-            <span v-if="link.badge" class="nav-badge" :class="{ 'nav-badge--empty': reviewQueueCount === 0 }">{{ reviewQueueCount }}</span>
-          </ClientOnly>
-        </NuxtLink>
+        <ul class="sidebar-list" aria-labelledby="nav-network-label">
+          <li v-for="link in networkLinks" :key="link.to">
+            <NuxtLink
+              :to="link.to"
+              class="sidebar-link"
+              :class="{ 'sidebar-link--active': isLinkActive(link) }"
+              :aria-current="isLinkActive(link) ? 'page' : undefined"
+            >
+              <span class="sidebar-glyph" aria-hidden="true">{{ link.glyph }}</span>
+              <span class="sidebar-link-label">{{ link.label }}</span>
+              <ClientOnly>
+                <span v-if="link.badge" class="nav-badge" :class="{ 'nav-badge--empty': reviewQueueCount === 0 }">{{ reviewQueueCount }}<span class="sr-only"> waiting</span></span>
+              </ClientOnly>
+            </NuxtLink>
+          </li>
+        </ul>
       </nav>
 
       <div class="sidebar-footer">
         <div class="footer-user">
-          <div class="footer-avatar">{{ avatarLetter }}</div>
+          <div class="footer-avatar" aria-hidden="true">{{ avatarLetter }}</div>
           <div class="footer-user-meta">
             <div class="footer-user-name">{{ displayName }}</div>
             <div class="footer-user-sub">{{ userSub }}</div>
           </div>
           <ClientOnly>
-            <button v-if="isPermanent" class="footer-signout" aria-label="sign out" title="sign_out" @click="onSignOut">⎋</button>
+            <UButton v-if="isPermanent" color="neutral" variant="outline" size="xs" square aria-label="sign out" title="sign_out" @click="onSignOut"><span aria-hidden="true">⎋</span></UButton>
           </ClientOnly>
         </div>
 
         <ClientOnly>
-          <button v-if="isAnonymous" class="footer-auth" @click="authOpen = true">→ sign_in / sign_up</button>
-          <NuxtLink
+          <UButton v-if="isAnonymous" color="secondary" variant="outline" size="sm" block class="footer-btn" @click="authOpen = true"><span aria-hidden="true">→ </span>sign_in / sign_up</UButton>
+          <UButton
             v-else
             to="/settings"
-            class="footer-profile"
-            :class="{ 'footer-profile--active': route.path === '/settings' }"
-          >⚙ my_profile</NuxtLink>
+            color="neutral"
+            :variant="route.path === '/settings' ? 'subtle' : 'outline'"
+            size="sm"
+            block
+            class="footer-btn"
+            :aria-current="route.path === '/settings' ? 'page' : undefined"
+          ><span aria-hidden="true">⚙ </span>my_profile</UButton>
         </ClientOnly>
 
         <ClientOnly>
-          <button class="footer-theme" @click="toggleTheme">{{ themeLabel }}</button>
+          <UButton color="neutral" variant="outline" size="sm" block class="footer-btn" @click="toggleTheme">
+            <span class="sr-only">theme: </span><span aria-hidden="true">{{ themeGlyph }} </span>{{ themeName }}
+          </UButton>
           <template #fallback>
-            <button class="footer-theme">◐ dark</button>
+            <UButton color="neutral" variant="outline" size="sm" block class="footer-btn"><span class="sr-only">theme: </span><span aria-hidden="true">◐ </span>dark</UButton>
           </template>
         </ClientOnly>
       </div>
     </aside>
 
-    <!-- Main — scrolls independently of the sidebar -->
-    <main class="app-main">
+    <!-- Main — scrolls independently of the sidebar. tabindex=-1 lets the skip
+         link and route changes move focus here. -->
+    <main id="main" ref="mainEl" class="app-main" tabindex="-1">
+      <!-- One-time notice for accounts that existed before private accounts. -->
+      <div v-if="privacyNotice && isPermanent" class="privacy-notice" role="status">
+        <p class="privacy-notice-text">
+          Your account is now private. Only followers you approve can see your hits, misses and
+          released sessions. People who already followed you are still approved and can still see
+          them. You can remove or block followers on the <NuxtLink to="/leaderboard">network page</NuxtLink>,
+          manage blocked users or make your account public in <NuxtLink to="/settings">settings</NuxtLink>.
+        </p>
+        <UButton size="sm" color="neutral" variant="outline" :loading="dismissingNotice" @click="dismissPrivacyNotice">got_it</UButton>
+      </div>
       <slot />
     </main>
 
     <AuthDialog v-model:open="authOpen" />
+    <MfaChallengeDialog />
   </div>
 </template>
 
@@ -95,6 +133,18 @@ const { apiFetch } = useApi()
 
 const { user, handle, isAnonymous, isPermanent, hydrateFromStorage, signOut } = useAuth()
 const authOpen = ref(false)
+
+const privacyNotice = useState<boolean>('privacyNotice', () => false)
+const dismissingNotice = ref(false)
+async function dismissPrivacyNotice() {
+  dismissingNotice.value = true
+  try {
+    await apiFetch('/api/profile/privacy-notice', { method: 'POST' })
+    privacyNotice.value = false
+  }
+  catch { /* keep it showing so it can be dismissed again */ }
+  finally { dismissingNotice.value = false }
+}
 
 const displayName = computed(() =>
   isPermanent.value ? (handle.value || user.value?.email?.split('@')[0] || 'operator') : 'you'
@@ -126,11 +176,45 @@ function isLinkActive(link: { exact?: boolean; match: string[] }) {
 
 const reviewQueueCount = useState<number>('reviewQueueCount', () => 0)
 
-// Close the drawer whenever navigation happens.
-watch(() => route.path, () => { mobileOpen.value = false })
+// ── Mobile drawer ───────────────────────────────────────────────────────────
+// Below 880px the sidebar is off-canvas. While it's closed it must be inert so
+// focus never lands inside content you can't see (WCAG 2.4.3, 2.4.7).
+// UButton component; its root element is the <button>.
+const menuButton = ref<{ $el?: HTMLElement } | null>(null)
+const mainEl = ref<HTMLElement | null>(null)
+const isMobile = ref(false)
+const drawerHidden = computed(() => isMobile.value && !mobileOpen.value)
+
+function closeDrawer() {
+  if (!mobileOpen.value) return
+  mobileOpen.value = false
+  nextTick(() => menuButton.value?.$el?.focus())
+}
+
+function focusMain() {
+  mainEl.value?.focus()
+}
+
+let mq: MediaQueryList | null = null
+function onMq() { isMobile.value = !!mq?.matches }
+onMounted(() => {
+  mq = window.matchMedia('(max-width: 880px)')
+  onMq()
+  mq.addEventListener('change', onMq)
+})
+onBeforeUnmount(() => mq?.removeEventListener('change', onMq))
+
+// Close the drawer whenever navigation happens, and move focus to the new
+// page's main region so keyboard users start at its top (WCAG 2.4.3).
+// <NuxtRouteAnnouncer> in app.vue announces the new page title.
+watch(() => route.path, () => {
+  mobileOpen.value = false
+  nextTick(() => mainEl.value?.focus({ preventScroll: true }))
+})
 
 // ── Theme toggle ────────────────────────────────────────────────────────────
-const themeLabel = computed(() => (colorMode.value === 'dark' ? '◐ dark' : '○ light'))
+const themeGlyph = computed(() => (colorMode.value === 'dark' ? '◐' : '○'))
+const themeName = computed(() => (colorMode.value === 'dark' ? 'dark' : 'light'))
 function toggleTheme() {
   colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
 }
@@ -201,7 +285,6 @@ onMounted(async () => {
 
 .blink-underscore {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
 .sidebar-eyebrow {
@@ -220,6 +303,15 @@ onMounted(async () => {
   padding: 0 14px;
 }
 
+.sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .sidebar-link {
   display: flex;
   align-items: center;
@@ -234,7 +326,7 @@ onMounted(async () => {
   color: var(--psy-text-muted);
   text-decoration: none;
   border-radius: 2px;
-  transition: background 0.1s, color 0.1s;
+  transition: background var(--psy-dur-fade), color var(--psy-dur-fade);
 }
 
 .sidebar-link:hover {
@@ -266,6 +358,7 @@ onMounted(async () => {
   text-transform: uppercase;
   color: var(--psy-text-faint);
   padding: 18px 12px 8px;
+  margin: 0;
 }
 
 /* Queue badge on review_others */
@@ -326,80 +419,17 @@ onMounted(async () => {
   color: var(--psy-text);
 }
 
+.footer-btn { justify-content: flex-start; padding-block: 8px; }
+
 .footer-user-sub {
   font-family: var(--psy-font-mono);
   font-size: 10px;
   color: var(--psy-text-faint);
 }
 
-.footer-theme {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text-muted);
-  padding: 8px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-}
-
-.footer-theme:hover { color: var(--psy-text); }
-
 /* sign_in / sign_up — signal-outlined, shown only while anonymous */
-.footer-auth {
-  background: transparent;
-  border: 1px solid var(--psy-signal);
-  color: var(--psy-signal);
-  padding: 9px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-}
-
-.footer-auth:hover { background: var(--psy-signal-wash); }
 
 /* my_profile — neutral outline, shown only once signed in */
-.footer-profile {
-  display: block;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text-muted);
-  padding: 9px 12px;
-  font-family: var(--psy-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-  text-decoration: none;
-}
-
-.footer-profile:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
-
-.footer-profile--active {
-  color: var(--psy-text-highlighted);
-  border-color: var(--psy-tan);
-}
-
-.footer-signout {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  color: var(--psy-text-muted);
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.footer-signout:hover { color: var(--psy-text); border-color: var(--psy-text-faint); }
 
 /* ── Main ───────────────────────────────────────────────────────────────── */
 .app-main {
@@ -422,18 +452,11 @@ onMounted(async () => {
 }
 
 .topbar-menu {
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  color: var(--psy-text);
   width: 38px;
   height: 38px;
+  justify-content: center;
   font-size: 18px;
   line-height: 1;
-  cursor: pointer;
-  border-radius: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .nav-backdrop { display: none; }
@@ -460,7 +483,7 @@ onMounted(async () => {
     display: block;
     position: fixed;
     inset: 54px 0 0 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgb(0 0 0 / 0.6);  /* same scrim as dialogs (bg-black/60) */
     z-index: 40;
   }
 
@@ -473,7 +496,7 @@ onMounted(async () => {
     width: 270px;
     max-width: 84vw;
     transform: translateX(-100%);
-    transition: transform 0.18s ease;
+    transition: transform var(--psy-dur-motion) ease;
     z-index: 50;
   }
 
@@ -492,4 +515,22 @@ onMounted(async () => {
     overflow-x: hidden;
   }
 }
+
+@media (max-width: 880px) and (prefers-reduced-motion: reduce) {
+  .psy-sidebar { transition: none; }
+}
+.privacy-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 16px clamp(22px, 6vw, 72px) 0;
+  padding: 14px 16px;
+  border: 1px solid var(--psy-line);
+  border-left: 3px solid var(--psy-signal);
+  border-radius: var(--psy-radius);
+  background: var(--psy-bg-panel);
+}
+.privacy-notice-text { flex: 1 1 32ch; margin: 0; font-size: 13px; line-height: 1.55; color: var(--psy-text); }
+.privacy-notice-text a { color: var(--psy-text-highlighted); text-decoration: underline; }
 </style>

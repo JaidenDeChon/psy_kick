@@ -2,6 +2,8 @@
   <UModal
     v-model:open="open"
     :dismissible="dismissible"
+    :title="title"
+    :description="description"
     :ui="{
       content: `${widthClass} max-w-[calc(100vw-2rem)] bg-transparent ring-0 shadow-none divide-y-0`,
       overlay: 'bg-black/60 backdrop-blur-sm',
@@ -9,13 +11,16 @@
   >
     <template #content>
       <div class="terminal">
-        <!-- Header — replicates the access_terminal (sign-in/up) header exactly -->
+        <!-- Header — replicates the access_terminal (sign-in/up) header exactly.
+             UModal renders the dialog's accessible title (DialogTitle) from the
+             `title` prop in a visually hidden element, so this visible copy is
+             hidden from assistive tech to avoid reading the title twice. -->
         <div class="terminal-head">
-          <div>
+          <div aria-hidden="true">
             <p class="eyebrow" :class="`eyebrow--${tone}`">// {{ eyebrow }}</p>
-            <h2 class="title">{{ title }}<span class="blink">_</span></h2>
+            <p class="title">{{ title }}<span class="blink psy-cursor-blink">_</span></p>
           </div>
-          <button class="close" type="button" aria-label="close" :disabled="closeDisabled" @click="open = false">×</button>
+          <UButton color="neutral" variant="outline" size="sm" square aria-label="close" :disabled="closeDisabled" @click="open = false">×</UButton>
         </div>
 
         <div class="terminal-body">
@@ -38,11 +43,14 @@ const open = defineModel<boolean>('open', { default: false })
 withDefaults(defineProps<{
   eyebrow: string
   title: string
+  /** Optional one-line description, read with the title when the dialog opens. */
+  description?: string
   tone?: 'faint' | 'signal' | 'warn'
   widthClass?: string
   dismissible?: boolean
   closeDisabled?: boolean
 }>(), {
+  description: undefined,
   tone: 'faint',
   widthClass: 'w-[420px]',
   dismissible: true,
@@ -93,7 +101,7 @@ withDefaults(defineProps<{
 }
 
 .eyebrow--signal { color: var(--psy-signal); }
-.eyebrow--warn { color: var(--psy-locked-fg); }
+.eyebrow--warn { color: var(--psy-locked-text); }
 
 .title {
   margin-top: 6px;
@@ -106,25 +114,6 @@ withDefaults(defineProps<{
 
 .blink {
   color: var(--psy-signal);
-  animation: psy-blink 1.15s step-end infinite;
 }
 
-.close {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--psy-line-strong);
-  border-radius: 2px;
-  color: var(--psy-text-muted);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:hover:not(:disabled) { color: var(--psy-text); border-color: var(--psy-text-faint); }
-.close:disabled { opacity: 0.6; cursor: default; }
 </style>
