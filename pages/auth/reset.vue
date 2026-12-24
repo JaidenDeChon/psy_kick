@@ -31,11 +31,11 @@
             autocomplete="new-password"
             placeholder="••••••••"
             required
-            minlength="6"
+            minlength="8"
             aria-describedby="reset-password-hint"
             :disabled="loading"
           >
-          <p id="reset-password-hint" class="hint">min 6 characters</p>
+          <p id="reset-password-hint" class="hint">at least 8 characters</p>
         </div>
 
         <p v-if="error" class="error" role="alert">{{ error }}</p>

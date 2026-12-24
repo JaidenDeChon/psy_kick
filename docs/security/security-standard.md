@@ -106,7 +106,9 @@ Database CHECK constraints (migration 008) are a looser backstop: sketch/ideogra
 - **Must:** `auth/login` returns one generic 401 for every failure (no account enumeration).
 - **Must:** sign-in and reset are throttled per hashed identity and per client IP (`throttleAuth`, table `auth_throttle`): login 10 per identity and 30 per IP per 15 minutes; reset 3 and 10. Because the server signs in on the user's behalf, Supabase Auth's own per-IP limits only ever see Netlify.
 - **Must:** password changes for accounts that have a password re-verify the current one (`verifyPassword`).
-- **Should:** minimum password length 8 (it is 6 today, set in Supabase Auth and mirrored in the UI and `profile/password`). Raise all three together.
+- **Must:** new passwords are at least 8 characters (`LIMITS.passwordMin`, `PASSWORD_MIN` in `useAuth`, the sign-up, settings and reset forms, `profile/password`, and Supabase Auth's own minimum). Sign-in still accepts older, shorter passwords; Supabase checks the length only when a password is set. Change them together, the app first.
+- **Must:** an account with a verified authenticator app (TOTP) is served only at assurance level `aal2`. `getServerUser` refuses an `aal1` token for such an account with 401 `mfa_required` (`server/utils/mfa.ts`), and the app then asks for the code (`MfaChallengeDialog`, which can't be dismissed, only completed or signed out of). This covers password, Google and recovery-link sessions alike.
+- **Must:** setup and removal of the authenticator app go through Supabase Auth's MFA API from the browser. Removal needs an `aal2` session (Supabase enforces it) and a warn confirm. An unfinished setup is cleared before a new one starts. Losing the app means the owner removes the factor in the Supabase dashboard (Authentication, Users); recovery codes are a follow-up once Supabase's recovery-codes feature is out of experimental.
 
 ### 5.3 Reset and redirects
 - **Must:** reset always answers `{ ok: true }`, whether or not the account exists.
@@ -141,7 +143,7 @@ Set in `nuxt.config.ts` `routeRules`:
 
 ## 9. Supabase project settings (owner only)
 
-- Leaked-password protection on; MFA (TOTP at least) available.
+- Leaked-password protection on (Pro plan and above); MFA with TOTP enabled, which the app's two_factor card in settings uses; minimum password length 8, set after the app's own minimum is live.
 - Anonymous sign-ins stay on (the app needs them), with Supabase's CAPTCHA or rate limits for anonymous sign-ins considered if abuse appears.
 - Redirect allow-list as in §5.3. Email confirmation required for email/password sign-ups.
 - The `targets` bucket stays private with no storage policies; images are only served as short-lived signed URLs (5 minutes for judging, 1 hour for history thumbnails).
@@ -150,3 +152,4 @@ Set in `nuxt.config.ts` `routeRules`:
 ### Change log
 - 2026-12-22 v1: written with the full audit (`docs/security/audits/2026-12-22-full-audit.md`).
 - 2026-12-22 v1.1: §8 requires before and after screenshots for every on-screen change.
+- 2026-12-22 v1.2: §5.2 adds two-factor sign-in (TOTP, enforced server-side) and raises the password minimum to 8.

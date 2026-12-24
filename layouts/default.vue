@@ -122,6 +122,7 @@
     </main>
 
     <AuthDialog v-model:open="authOpen" />
+    <MfaChallengeDialog />
   </div>
 </template>
 

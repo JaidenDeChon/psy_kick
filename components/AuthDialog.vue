@@ -94,7 +94,7 @@
                 <label class="psy-field-label" for="auth-private">private account</label>
                 <USwitch id="auth-private" v-model="isPrivate" aria-describedby="auth-private-hint" :disabled="loading" />
               </div>
-              <p id="auth-private-hint" class="hint">only followers you approve see your hits and misses · change it any time in settings</p>
+              <p id="auth-private-hint" class="hint">only followers you approve see your hits and misses, and you stay off the public leaderboard · change it any time in settings</p>
             </div>
           </template>
 
@@ -112,11 +112,11 @@
               :autocomplete="mode === 'sign_in' ? 'current-password' : 'new-password'"
               placeholder="••••••••"
               required
-              minlength="6"
+              :minlength="mode === 'sign_in' ? undefined : 8"
               :aria-describedby="mode === 'sign_up' ? 'auth-password-hint' : undefined"
               :disabled="loading"
             >
-            <p v-if="mode === 'sign_up'" id="auth-password-hint" class="hint">at least 6 characters</p>
+            <p v-if="mode === 'sign_up'" id="auth-password-hint" class="hint">at least 8 characters</p>
           </div>
 
           <p v-if="error" class="error" role="alert">{{ error }}</p>
