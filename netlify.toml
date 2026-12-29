@@ -5,6 +5,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Same Bun as CI (.github/workflows/ci.yml). Netlify's default, 1.3.12, breaks on an older cached install.
+  BUN_VERSION = "1.4.5"
 
 [functions]
   directory = ".output/server"
