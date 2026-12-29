@@ -64,7 +64,7 @@ jobs:
       # nuxt.config builds for Netlify; the runner serves the app with Node instead.
       NITRO_PRESET: node-server
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', inputs.pr) }}
           fetch-depth: 0
